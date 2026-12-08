@@ -102,6 +102,14 @@
   #kaos-home .kaos-memory-conditions { margin-top: 11px; }
   #kaos-home .kaos-memory-foot { border-top: 1px solid var(--kaos-line); margin-top: 12px; padding-top: 9px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
   #kaos-home .kaos-memory-foot a, #kaos-home .kaos-footer a { color: var(--kaos-accent); }
+  #kaos-home .kaos-comparison { padding-bottom: clamp(26px, 4.1cqi, 42px); }
+  #kaos-home .kaos-comparison table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+  #kaos-home .kaos-comparison :is(th,td) { padding: 9px clamp(5px, 1.4cqi, 16px); border-bottom: 1px solid var(--kaos-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  #kaos-home .kaos-comparison thead th { border-top: 1px solid var(--kaos-line); }
+  #kaos-home .kaos-comparison th:first-child { width: 26%; }
+  #kaos-home .kaos-comparison :is(th,td):nth-child(2) { background: var(--kaos-soft); }
+  #kaos-home .kaos-comparison th span { display: block; color: var(--kaos-muted); font-size: 12px; font-weight: 400; }
+  #kaos-home .kaos-comparison p { margin-top: 10px; font-size: 14px; }
   #kaos-home .kaos-examples { border-top: 1px solid var(--kaos-line); padding-block: clamp(27px, 4.2cqi, 44px); }
   #kaos-home .kaos-examples ul { list-style: none; padding: 0; margin-top: 15px; border-top: 1px solid var(--kaos-line); }
   #kaos-home .kaos-examples li { border-bottom: 1px solid var(--kaos-line); }
@@ -350,6 +358,42 @@
           <p data-ru="Дополнительный слот · 12 байт на автомат, 24 байта на таймер">Each additional slot · 12 bytes per state machine, 24 per timer</p>
           <a href="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8#kernel-size" data-href-ru="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8/blob/main/README.ru.md#размер-ядра" target="_blank" rel="noopener"><span data-ru="Подробнее о замере">Measurement details</span> <span aria-hidden="true">↗</span></a>
         </div>
+      </section>
+
+      <section class="kaos-comparison" aria-labelledby="kaos-comparison-title">
+        <h2 id="kaos-comparison-title" data-ru="Когда выбирать КАОС">When to choose KAOS-RT</h2>
+        <table aria-labelledby="kaos-comparison-title">
+          <thead>
+            <tr>
+              <th scope="col" data-ru="Критерий">Aspect</th>
+              <th scope="col">KAOS-RT</th>
+              <th scope="col">RTOS <span data-ru="модель с задачами">task-based model</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-ru="Модель">Execution model</th>
+              <td data-ru="Конечные автоматы">Finite state machines</td>
+              <td data-ru="Задачи">Tasks</td>
+            </tr>
+            <tr>
+              <th scope="row" data-ru="Порядок">Execution order</th>
+              <td data-ru="Готовые автоматы по возрастанию ID">Ready state machines in ascending ID order</td>
+              <td data-ru="Готовые задачи обычно выполняются по приоритету">Ready tasks typically run by priority</td>
+            </tr>
+            <tr>
+              <th scope="row" data-ru="Ожидание DMA">Waiting for DMA</th>
+              <td data-ru="Автомат возвращает управление и продолжает по событию из прерывания.">The callback returns. An event posted from the interrupt triggers the next step.</td>
+              <td data-ru="Задача может блокироваться до сигнала из прерывания.">A task can block until the interrupt signals completion.</td>
+            </tr>
+            <tr>
+              <th scope="row" data-ru="Стек">Stack</th>
+              <td data-ru="Общий стек обработчиков автоматов">One stack shared by state machine callbacks</td>
+              <td data-ru="Отдельный стек каждой задачи">A separate stack for each task</td>
+            </tr>
+          </tbody>
+        </table>
+        <p data-ru="КАОС подходит, когда независимые операции можно разбить на короткие шаги между событиями.">KAOS-RT fits firmware where independent operations can run in short steps between events.</p>
       </section>
 
       <section id="kaos-examples" class="kaos-examples" aria-labelledby="kaos-examples-title">
