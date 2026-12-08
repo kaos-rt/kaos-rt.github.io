@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KAOS-RT is a lightweight cooperative kernel for firmware built with state machines.">
+  <title>KAOS-RT</title>
+  <style>
+    body { margin: 0; }
+  #kaos-home {
+    color-scheme: light dark;
+    --kaos-bg: light-dark(#fafbfd, #0d1724);
+    --kaos-ink: light-dark(#081a30, #edf3fa);
+    --kaos-muted: light-dark(#45596b, #aabac8);
+    --kaos-line: light-dark(#d7e0e3, #3a4b5c);
+    --kaos-accent: light-dark(#0959ae, #88c4ff);
+    --kaos-orange: light-dark(#c44d00, #ff9a54);
+    --kaos-action: light-dark(#095eb7, #a1d1fa);
+    --kaos-action-ink: light-dark(#fff, #10283c);
+    --kaos-soft: light-dark(#eaf2fa, #192d42);
+    --diagram-bg: light-dark(#0b223d, #132a45);
+    --diagram-ink: #f1f7fc;
+    --diagram-muted: #bccfdc;
+    --diagram-line: #739ec2;
+    --diagram-orange: #ffa266;
+    --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    color: var(--kaos-ink);
+    background: var(--kaos-bg);
+    font-family: "Inter", "Aptos", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    container-type: inline-size;
+  }
+  #kaos-home *, #kaos-home *::before, #kaos-home *::after { box-sizing: border-box; }
+  #kaos-home .kaos-site { max-width: 1050px; padding-inline: clamp(18px, 4.4cqi, 46px); margin-inline: auto; }
+  #kaos-home a { color: inherit; text-decoration: none; }
+  #kaos-home a:hover { text-decoration: underline; text-underline-offset: .22em; }
+  #kaos-home :is(a,button):focus-visible { outline: 2px solid var(--kaos-accent); outline-offset: 4px; }
+  #kaos-home button { font: inherit; color: inherit; cursor: pointer; }
+  #kaos-home :is(h1,h2,h3,p,figure,ul) { margin: 0; }
+  #kaos-home code, #kaos-home .kaos-mono, #kaos-home .kaos-standards { font-family: var(--mono); }
+  #kaos-home .kaos-header { min-height: 67px; display: flex; align-items: center; gap: clamp(12px, 2.7cqi, 28px); border-bottom: 1px solid var(--kaos-line); }
+  #kaos-home .kaos-brand { display: inline-flex; align-items: center; margin-right: auto; white-space: nowrap; letter-spacing: -.05em; font-size: 24px; font-weight: 800; }
+  #kaos-home .kaos-brand-rt { color: var(--kaos-orange); }
+  #kaos-home .kaos-mark { position: relative; width: 40px; height: 36px; margin-right: 9px; overflow: hidden; border-radius: 4px; }
+  #kaos-home .kaos-mark img { position: absolute; top: -1px; left: -2px; display: block; width: 46px; height: 46px; max-width: none; }
+  #kaos-home .kaos-nav { display: flex; align-items: center; gap: clamp(12px, 2.8cqi, 29px); font-size: 14px; font-weight: 550; }
+  #kaos-home .kaos-language { display: flex; gap: 2px; padding-left: 10px; border-left: 1px solid var(--kaos-line); }
+  #kaos-home .kaos-language button { background: transparent; border: 0; padding: 5px 6px; border-radius: 3px; font-family: var(--mono); color: var(--kaos-muted); font-size: 12px; }
+  #kaos-home .kaos-language button[aria-pressed="true"] { background: var(--kaos-soft); color: var(--kaos-accent); font-weight: 700; }
+  #kaos-home .kaos-hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(26px, 5.7cqi, 58px); padding-block: clamp(36px, 6cqi, 66px) clamp(26px, 4.1cqi, 44px); }
+  #kaos-home h1 { max-width: 13ch; font-size: clamp(36px, 6.15cqi, 63px); font-weight: 735; letter-spacing: -.04em; line-height: 1.04; text-wrap: balance; }
+  #kaos-home .kaos-lead { margin-top: 19px; max-width: 45ch; font-size: clamp(15px, 1.7cqi, 18px); line-height: 1.57; color: var(--kaos-muted); }
+  #kaos-home .kaos-actions { display: flex; flex-wrap: wrap; gap: 9px 16px; margin-top: 23px; align-items: center; font-size: 14px; font-weight: 650; }
+  #kaos-home .kaos-actions a { display: inline-flex; align-items: center; min-height: 43px; gap: 8px; }
+  #kaos-home .kaos-primary { padding-inline: 14px; color: var(--kaos-action-ink); background: var(--kaos-action); border-radius: 5px; }
+  #kaos-home .kaos-secondary { color: var(--kaos-accent); padding-inline: 3px; }
+  #kaos-home .kaos-standards { margin-top: 17px; color: var(--kaos-muted); font-size: 12px; }
+  #kaos-home .kaos-standards span { margin-inline: .25em; }
+  #kaos-home .kaos-diagram { min-width: 0; padding: clamp(16px, 2.55cqi, 26px); background: var(--diagram-bg); color: var(--diagram-ink); border-radius: 7px; }
+  #kaos-home .kaos-diagram-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 13px; margin-bottom: 17px; border-bottom: 1px solid color-mix(in srgb, var(--diagram-line) 48%, transparent); font-size: 14px; font-weight: 640; }
+  #kaos-home .kaos-diagram-head .kaos-mono { color: var(--diagram-muted); font-size: 11px; font-weight: 400; }
+  #kaos-home .kaos-trigger { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 9px; align-items: baseline; color: var(--diagram-muted); font-size: 12px; }
+  #kaos-home .kaos-trigger code { color: #a7d6fb; font-size: 13px; }
+  #kaos-home .kaos-wire-down { width: 1px; height: 13px; margin: 5px auto 0; background: var(--diagram-line); }
+  #kaos-home .kaos-node { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: center; min-height: 64px; padding: 7px 5px; border: 1px solid #6689a5; border-radius: 4px; background: #1d3951; text-align: center; }
+  #kaos-home .kaos-node code { color: var(--diagram-ink); font-weight: 650; font-size: clamp(12px, 1.55cqi, 15px); }
+  #kaos-home .kaos-node span { color: var(--diagram-muted); font-size: clamp(11px, 1.4cqi, 13px); line-height: 1.32; }
+  #kaos-home .kaos-uptime { width: min(66%, 211px); margin-inline: auto; }
+  #kaos-home .kaos-split { position: relative; display: flex; width: calc(50% + 3px); height: 28px; margin-inline: auto; padding-top: 12px; }
+  #kaos-home .kaos-split::before { position: absolute; top: 0; left: 50%; content: ""; width: 1px; height: 12px; background: var(--diagram-line); }
+  #kaos-home .kaos-split span { flex: 1; border-top: 1px solid var(--diagram-line); }
+  #kaos-home .kaos-split span:first-child { border-left: 1px solid var(--diagram-line); }
+  #kaos-home .kaos-split span:last-child { border-color: var(--diagram-orange); border-right: 1px solid var(--diagram-orange); }
+  #kaos-home .kaos-outputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #kaos-home .kaos-route { display: grid; grid-template-rows: auto 1fr; }
+  #kaos-home .kaos-route-label { justify-self: center; padding-block: 2px 5px; font: 650 11px/1.4 var(--mono); color: #a7d6fb; }
+  #kaos-home .kaos-route:last-child .kaos-route-label { color: var(--diagram-orange); }
+  #kaos-home .kaos-diagram-foot { margin-top: 13px; color: var(--diagram-muted); font-size: 12px; text-align: center; }
+  #kaos-home h2 { font-size: clamp(23px, 3.25cqi, 34px); letter-spacing: -.044em; font-weight: 720; line-height: 1.18; }
+  #kaos-home .kaos-model { padding-block: clamp(26px, 4.1cqi, 42px); }
+  #kaos-home .kaos-model-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px clamp(18px, 3.6cqi, 38px); margin-top: 17px; }
+  #kaos-home .kaos-model-grid h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  #kaos-home .kaos-model-grid p { font-size: 14px; color: var(--kaos-muted); }
+  #kaos-home .kaos-memory { background: var(--kaos-soft); border-radius: 6px; padding: clamp(16px, 2.5cqi, 26px); }
+  #kaos-home .kaos-memory-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px clamp(18px, 4cqi, 42px); }
+  #kaos-home .kaos-memory h2 { font-size: clamp(22px, 2.65cqi, 27px); }
+  #kaos-home .kaos-measurements { display: flex; flex-wrap: wrap; gap: 4px clamp(12px, 2.8cqi, 29px); align-items: baseline; }
+  #kaos-home .kaos-measurements p { display: flex; gap: 7px; align-items: baseline; color: var(--kaos-muted); font-size: 14px; }
+  #kaos-home .kaos-measurements p + p { border-left: 1px solid var(--kaos-line); padding-left: clamp(12px, 2.8cqi, 29px); }
+  #kaos-home .kaos-measurements strong { color: var(--kaos-ink); font: 650 clamp(24px, 3.6cqi, 37px)/1.12 var(--mono); letter-spacing: -.05em; }
+  #kaos-home :is(.kaos-memory-conditions, .kaos-memory-foot) { color: var(--kaos-muted); font-size: 13px; }
+  #kaos-home .kaos-memory-conditions { margin-top: 11px; }
+  #kaos-home .kaos-memory-foot { border-top: 1px solid var(--kaos-line); margin-top: 12px; padding-top: 9px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
+  #kaos-home .kaos-memory-foot a, #kaos-home .kaos-footer a { color: var(--kaos-accent); }
+  #kaos-home .kaos-examples { border-top: 1px solid var(--kaos-line); padding-block: clamp(27px, 4.2cqi, 44px); }
+  #kaos-home .kaos-examples ul { list-style: none; padding: 0; margin-top: 15px; border-top: 1px solid var(--kaos-line); }
+  #kaos-home .kaos-examples li { border-bottom: 1px solid var(--kaos-line); }
+  #kaos-home .kaos-examples li a { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(82px, .51fr) minmax(0, 1.75fr) auto; gap: 7px 12px; align-items: baseline; padding-block: 13px; }
+  #kaos-home .kaos-examples li a:hover { text-decoration: none; }
+  #kaos-home .kaos-examples li a:hover .kaos-example-name { text-decoration: underline; text-underline-offset: .22em; }
+  #kaos-home .kaos-example-name { font-weight: 690; }
+  #kaos-home .kaos-platform { color: var(--kaos-accent); font: 550 12px/1.4 var(--mono); }
+  #kaos-home .kaos-example-desc { font-size: 14px; color: var(--kaos-muted); }
+  #kaos-home .kaos-outbound { color: var(--kaos-accent); }
+  #kaos-home .kaos-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 9px 14px; padding: 16px 0 21px; border-top: 1px solid var(--kaos-line); color: var(--kaos-muted); font-size: 13px; }
+  #kaos-home .kaos-footer div { display: flex; flex-wrap: wrap; gap: 9px 19px; }
+  @container (max-width: 690px) {
+    #kaos-home .kaos-hero { grid-template-columns: minmax(0, 1fr); }
+    #kaos-home h1 { max-width: 16ch; }
+    #kaos-home .kaos-lead { max-width: 58ch; }
+    #kaos-home .kaos-diagram { max-width: 500px; }
+  }
+  @container (max-width: 490px) {
+    #kaos-home .kaos-header { flex-wrap: wrap; gap: 0 13px; padding-block: 8px; }
+    #kaos-home .kaos-brand { order: 0; }
+    #kaos-home .kaos-language { order: 1; }
+    #kaos-home .kaos-nav { order: 2; flex-basis: 100%; min-height: 32px; gap: 19px; font-size: 13px; }
+    #kaos-home .kaos-model-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+    #kaos-home .kaos-measurements p + p { border-left: 0; padding-left: 0; }
+    #kaos-home .kaos-examples li a { grid-template-columns: minmax(0, 1fr) auto auto; }
+    #kaos-home .kaos-example-desc { grid-row: 2; grid-column: 1 / 3; }
+    #kaos-home .kaos-outbound { grid-row: 1; grid-column: 3; }
+  }
+  </style>
+</head>
+<body>
+<div id="kaos-home" lang="en">
+  <div class="kaos-site">
+    <header class="kaos-header">
+      <a class="kaos-brand" href="#kaos-home" aria-label="KAOS-RT">
+        <span class="kaos-mark" aria-hidden="true"><img src="kaos-rt-logo.png" width="200" height="200" alt=""></span>KAOS<span class="kaos-brand-rt">‑RT</span>
+      </a>
+      <nav class="kaos-nav" aria-label="Navigation / Навигация">
+        <a href="#kaos-examples" data-ru="Примеры">Examples</a>
+        <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.md" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.ru.md" target="_blank" rel="noopener" data-ru="Контракт">Contract</a>
+        <a href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+      <div class="kaos-language" role="group" aria-label="Language / Язык">
+        <button type="button" data-language="en" aria-pressed="true" aria-label="English">EN</button>
+        <button type="button" data-language="ru" aria-pressed="false" aria-label="Русский">RU</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="kaos-hero" aria-labelledby="kaos-title">
+        <div class="kaos-intro">
+          <h1 id="kaos-title" data-ru="Прошивки на конечных автоматах">Firmware built with state machines</h1>
+          <p class="kaos-lead" data-ru="Лёгкое кооперативное ядро для 32-битных микроконтроллеров. Таймеры и прерывания ставят события. Автоматы обрабатывают их в фиксированном порядке.">A lightweight cooperative kernel for 32-bit microcontrollers. Timers and interrupts post events. State machines handle them in a fixed order.</p>
+          <div class="kaos-actions">
+            <a class="kaos-primary" href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span data-ru="Запустить пример на ПК">Run the POSIX example</span><span aria-hidden="true">↗</span></a>
+            <a class="kaos-secondary" href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener"><span data-ru="Исходники">Source code</span><span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="kaos-standards">C17 <span aria-hidden="true">·</span> C++17 <span aria-hidden="true">·</span> Apache-2.0</div>
+        </div>
+
+        <figure class="kaos-diagram">
+          <figcaption class="kaos-diagram-head">
+            <span data-ru="Вывод uptime">Uptime demo</span><span class="kaos-mono">CH32V203</span>
+          </figcaption>
+          <div class="kaos-trigger"><code>Sys_Timeout</code><span data-ru="раз в секунду">every second</span></div>
+          <div class="kaos-wire-down" aria-hidden="true"></div>
+          <div class="kaos-node kaos-uptime"><code>FSM_Uptime</code><span data-ru="Формирует строку">Formats the uptime line</span></div>
+          <div class="kaos-split" aria-hidden="true"><span></span><span></span></div>
+          <div class="kaos-outputs">
+            <div class="kaos-route">
+              <span class="kaos-route-label">SDI</span>
+              <div class="kaos-node"><code>FSM_Printf</code><span data-ru="Проверка по таймеру 1 мс">Retries on a 1&#160;ms timer</span></div>
+            </div>
+            <div class="kaos-route">
+              <span class="kaos-route-label">UART</span>
+              <div class="kaos-node"><code>FSM_Printf</code><span data-ru="Продолжение по IRQ DMA">Resumes on the DMA interrupt</span></div>
+            </div>
+          </div>
+          <p class="kaos-diagram-foot" data-ru="Способ вывода выбирается при сборке.">Select the output at build time.</p>
+        </figure>
+      </section>
+
+      <section class="kaos-memory" aria-labelledby="kaos-memory-title">
+        <div class="kaos-memory-heading">
+          <h2 id="kaos-memory-title" data-ru="Размер ядра">Memory footprint</h2>
+          <div class="kaos-measurements">
+            <p><strong>1&#8239;128</strong> <span data-ru="байт Flash">bytes Flash</span></p>
+            <p><strong>56</strong> <span data-ru="байт статической RAM">bytes static RAM</span></p>
+          </div>
+        </div>
+        <p class="kaos-memory-conditions"><span data-ru="CH32V203 · полный API с атомиками">CH32V203 · full API with atomics</span> · <code>-Os</code> · <span data-ru="профилирование выключено · 2 автомата и 1 слот таймера">profiling off · 2 state machines and 1 timer slot</span></p>
+        <div class="kaos-memory-foot">
+          <p data-ru="Дополнительный слот · 12 байт на автомат, 24 байта на таймер">Each additional slot · 12 bytes per state machine, 24 per timer</p>
+          <a href="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8#kernel-size" data-href-ru="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8/blob/main/README.ru.md#размер-ядра" target="_blank" rel="noopener"><span data-ru="Подробнее о замере">Measurement details</span> <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
+      <section class="kaos-model" aria-labelledby="kaos-model-title">
+        <h2 id="kaos-model-title" data-ru="Как работает ядро">How the kernel works</h2>
+        <div class="kaos-model-grid">
+          <div><h3 data-ru="События">Events</h3><p data-ru="Автомат получает маску событий. Повторная постановка уже ожидающего события объединяется с предыдущей.">Each machine receives a bitmask. Repeated posts of a pending event merge into one.</p></div>
+          <div><h3 data-ru="Порядок выполнения">Execution order</h3><p data-ru="Диспетчер вызывает автоматы по возрастанию ID. Каждый обработчик выполняет короткий шаг и возвращает управление.">The dispatcher calls machines in ascending ID order. Each callback runs a short step and returns.</p></div>
+          <div><h3 data-ru="Статическая память">Static memory</h3><p data-ru="Число слотов автоматов и таймеров задаётся при сборке.">State machine and timer slot counts are set at build time.</p></div>
+        </div>
+      </section>
+
+      <section id="kaos-examples" class="kaos-examples" aria-labelledby="kaos-examples-title">
+        <h2 id="kaos-examples-title" data-ru="Примеры">Examples</h2>
+        <ul>
+          <li><a href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span class="kaos-example-name" data-ru="Сыграть в «Стыковку» на ПК">Play Docking on your PC</span><span class="kaos-platform">POSIX</span><span class="kaos-example-desc" data-ru="Игра в терминале с двумя автоматами и двумя таймерами.">A terminal game with two state machines and two timers.</span><span class="kaos-outbound" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/kaos-rt/kaos-rt-demo-stm32f407" data-href-ru="https://github.com/kaos-rt/kaos-rt-demo-stm32f407/blob/main/README.ru.md" target="_blank" rel="noopener"><span class="kaos-example-name" data-ru="Вывести uptime через RTT">Print uptime over RTT</span><span class="kaos-platform">STM32F407</span><span class="kaos-example-desc" data-ru="Вывод можно переключить на USART1 с DMA.">The output can also use USART1 with DMA.</span><span class="kaos-outbound" aria-hidden="true">↗</span></a></li>
+          <li><a href="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8" data-href-ru="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8/blob/main/README.ru.md" target="_blank" rel="noopener"><span class="kaos-example-name" data-ru="Посмотреть работу двух автоматов">See two state machines work together</span><span class="kaos-platform">CH32V203</span><span class="kaos-example-desc" data-ru="Один формирует строку, второй отправляет её через SDI или USART с DMA.">One formats the uptime line, the other sends it over SDI or USART with DMA.</span><span class="kaos-outbound" aria-hidden="true">↗</span></a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="kaos-footer">
+      <span class="kaos-mono">KAOS-RT</span>
+      <div>
+        <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/PORTING.md" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/docs/PORTING.ru.md" target="_blank" rel="noopener" data-ru="Портирование">Porting guide</a>
+        <a href="https://github.com/kaos-rt/kaos-rt/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const root = document.getElementById("kaos-home");
+    const labels = Array.from(root.querySelectorAll("[data-ru]"), node => ({
+      node, en: node.textContent, ru: node.dataset.ru
+    }));
+    const links = Array.from(root.querySelectorAll("[data-href-ru]"), node => ({
+      node, en: node.getAttribute("href"), ru: node.dataset.hrefRu
+    }));
+    const languageButtons = Array.from(root.querySelectorAll("[data-language]"));
+
+    function setLanguage(language) {
+      root.lang = language;
+      document.documentElement.lang = language;
+      for (const label of labels) label.node.textContent = label[language];
+      for (const link of links) link.node.href = link[language];
+      for (const button of languageButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.language === language));
+      }
+    }
+
+    for (const button of languageButtons) {
+      button.addEventListener("click", () => setLanguage(button.dataset.language));
+    }
+  })();
+</script>
+</body>
+</html>
