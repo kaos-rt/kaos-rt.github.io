@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="KAOS-RT is a lightweight cooperative kernel for firmware built with state machines.">
-  <title>KAOS-RT</title>
+  <meta name="description" content="Build event-driven firmware in C with finite state machines, logical timers, and static memory. Explore STM32F407, CH32V203, and POSIX demos." data-ru="КАОС-РВ для событийных прошивок на C с конечными автоматами, логическими таймерами и статической памятью. Примеры для STM32F407, CH32V203 и POSIX.">
+  <meta name="keywords" content="KAOS-RT, cooperative real-time kernel, embedded C, finite state machines, STM32F407, CH32V203, POSIX, КАОС-РВ, конечные автоматы, ядро реального времени">
+  <title data-ru="КАОС-РВ — кооперативное ядро реального времени">KAOS-RT — Cooperative Real-Time Kernel for Microcontrollers</title>
   <style>
     body { margin: 0; }
   #kaos-home {
@@ -150,7 +151,7 @@
         <div class="kaos-intro">
           <h1 id="kaos-title" data-ru="Прошивки на конечных автоматах">Firmware built with state machines</h1>
           <div>
-            <p class="kaos-lead" data-ru="Лёгкое кооперативное ядро для 32-битных микроконтроллеров. Обработчик автомата получает текущее состояние и ожидающие события, выполняет один короткий шаг и возвращает следующее состояние.">A lightweight cooperative kernel for 32-bit microcontrollers. Each state-machine callback receives its current state and pending events, runs one short step, and returns the next state.</p>
+            <p class="kaos-lead" data-ru="Лёгкое кооперативное ядро на C для 32-битных микроконтроллеров. Обработчик конечного автомата получает текущее состояние и ожидающие события, делает один короткий шаг и возвращает следующее состояние.">A lightweight cooperative C kernel for 32-bit microcontrollers. Each finite state machine (FSM) receives its current state and pending events, runs one short step, and returns the next state.</p>
             <div class="kaos-actions">
               <a class="kaos-primary" href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span data-ru="Запустить пример на ПК">Run the POSIX example</span><span aria-hidden="true">↗</span></a>
               <a class="kaos-secondary" href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener"><span data-ru="Исходники">Source code</span><span aria-hidden="true">↗</span></a>
@@ -307,7 +308,7 @@
       </section>
 
       <section id="kaos-examples" class="kaos-examples" aria-labelledby="kaos-examples-title">
-        <h2 id="kaos-examples-title" data-ru="Примеры">Examples</h2>
+        <h2 id="kaos-examples-title" data-ru="Примеры для микроконтроллеров и POSIX">Microcontroller and POSIX examples</h2>
         <ul>
           <li><a href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span class="kaos-example-name" data-ru="Сыграть в «Стыковку» на ПК">Play Docking on your PC</span><span class="kaos-platform">POSIX</span><span class="kaos-example-desc" data-ru="Игра в терминале с двумя автоматами и двумя таймерами.">A terminal game with two state machines and two timers.</span><span class="kaos-outbound" aria-hidden="true">↗</span></a></li>
           <li><a href="https://github.com/kaos-rt/kaos-rt-demo-stm32f407" data-href-ru="https://github.com/kaos-rt/kaos-rt-demo-stm32f407/blob/main/README.ru.md" target="_blank" rel="noopener"><span class="kaos-example-name" data-ru="Вывести uptime через RTT">Print uptime over RTT</span><span class="kaos-platform">STM32F407</span><span class="kaos-example-desc" data-ru="Вывод можно переключить на USART1 с DMA.">The output can also use USART1 with DMA.</span><span class="kaos-outbound" aria-hidden="true">↗</span></a></li>
@@ -329,6 +330,12 @@
 <script>
   (() => {
     const root = document.getElementById("kaos-home");
+    const title = document.querySelector("title");
+    const description = document.querySelector('meta[name="description"]');
+    const metadata = {
+      en: {title: title.textContent, description: description.content},
+      ru: {title: title.dataset.ru, description: description.dataset.ru},
+    };
     const labels = Array.from(root.querySelectorAll("[data-ru]"), node => ({
       node, en: node.textContent, ru: node.getAttribute("data-ru")
     }));
@@ -340,6 +347,8 @@
     function setLanguage(language) {
       root.lang = language;
       document.documentElement.lang = language;
+      document.title = metadata[language].title;
+      description.content = metadata[language].description;
       for (const label of labels) label.node.textContent = label[language];
       for (const link of links) link.node.href = link[language];
       for (const button of languageButtons) {

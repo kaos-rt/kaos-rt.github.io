@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="The KAOS-RT contract defines the responsibilities of the kernel, the port, and the application.">
-  <title>KAOS-RT Contract</title>
+  <meta name="description" content="KAOS-RT kernel contract for embedded C firmware. Read the rules for finite state machines, interrupt events, logical timers, and hardware ports." data-ru="Контракт ядра КАОС-РВ для прошивок на C. Правила работы конечных автоматов, событий из прерываний, логических таймеров и аппаратных портов.">
+  <meta name="keywords" content="KAOS-RT contract, finite state machines, interrupt events, logical timers, embedded porting, контракт КАОС-РВ, события, логические таймеры">
+  <title data-ru="Контракт КАОС-РВ — события, таймеры и порты">KAOS-RT Kernel Contract — Events, Timers and Ports</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -61,6 +62,7 @@
 
   <main>
     <h1 id="title">KAOS-RT Contract</h1>
+    <p id="summary" data-ru="Правила работы конечных автоматов, событий из прерываний, логических таймеров и аппаратных портов.">Execution rules for finite state machines, interrupt events, logical timers, and hardware ports.</p>
     <p class="source">
       <a id="source" href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.md">Source on GitHub ↗</a>
     </p>
@@ -98,6 +100,11 @@
       window.addEventListener("hashchange", updateLanguageLinks);
       if (russian) {
         document.documentElement.lang = "ru";
+        document.title = document.querySelector("title").dataset.ru;
+        const description = document.querySelector('meta[name="description"]');
+        description.content = description.dataset.ru;
+        const summary = document.getElementById("summary");
+        summary.textContent = summary.dataset.ru;
         document.getElementById("home").href = "../?lang=ru";
         document.getElementById("contents-label").textContent = "Содержание";
         englishLink.removeAttribute("aria-current");
@@ -105,7 +112,6 @@
         title.textContent = "Контракт KAOS-RT";
         source.textContent = "Исходник на GitHub ↗";
       }
-      document.title = title.textContent;
       source.href = docs + file;
       status.textContent = russian ? "Загружаем контракт…" : "Loading contract…";
       status.hidden = false;
@@ -119,7 +125,7 @@
           body.innerHTML = renderer.render(await response.text());
           const heading = body.content.querySelector("h1");
           if (!heading) throw new Error("Contract title missing");
-          document.title = title.textContent = heading.textContent;
+          title.textContent = heading.textContent;
           const languageLine = heading.nextElementSibling;
           if (languageLine?.matches("p") && languageLine.textContent === "English · Русский") languageLine.remove();
           heading.remove();
