@@ -18,11 +18,10 @@
     --kaos-action: light-dark(#095eb7, #a1d1fa);
     --kaos-action-ink: light-dark(#fff, #10283c);
     --kaos-soft: light-dark(#eaf2fa, #192d42);
-    --diagram-bg: light-dark(#0b223d, #132a45);
-    --diagram-ink: #f1f7fc;
-    --diagram-muted: #bccfdc;
-    --diagram-line: #739ec2;
-    --diagram-orange: #ffa266;
+    --arch-app: light-dark(#f1f5f9, #142337);
+    --arch-kernel: light-dark(#eaf2ff, #172c46);
+    --arch-node: light-dark(#fff, #0d1c2f);
+    --arch-line: light-dark(#a8bed4, #4d6a88);
     --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     color: var(--kaos-ink);
     background: var(--kaos-bg);
@@ -48,35 +47,38 @@
   #kaos-home .kaos-language { display: flex; gap: 2px; padding-left: 10px; border-left: 1px solid var(--kaos-line); }
   #kaos-home .kaos-language button { background: transparent; border: 0; padding: 5px 6px; border-radius: 3px; font-family: var(--mono); color: var(--kaos-muted); font-size: 12px; }
   #kaos-home .kaos-language button[aria-pressed="true"] { background: var(--kaos-soft); color: var(--kaos-accent); font-weight: 700; }
-  #kaos-home .kaos-hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(26px, 5.7cqi, 58px); padding-block: clamp(36px, 6cqi, 66px) clamp(26px, 4.1cqi, 44px); }
-  #kaos-home h1 { max-width: 13ch; font-size: clamp(36px, 6.15cqi, 63px); font-weight: 735; letter-spacing: -.04em; line-height: 1.04; text-wrap: balance; }
-  #kaos-home .kaos-lead { margin-top: 19px; max-width: 45ch; font-size: clamp(15px, 1.7cqi, 18px); line-height: 1.57; color: var(--kaos-muted); }
+  #kaos-home .kaos-hero { padding-block: clamp(32px, 4.7cqi, 50px) clamp(24px, 3.6cqi, 38px); }
+  #kaos-home .kaos-intro { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 4.8cqi, 50px); }
+  #kaos-home h1 { max-width: 16ch; font-size: clamp(34px, 5.35cqi, 57px); font-weight: 735; letter-spacing: -.04em; line-height: 1.06; text-wrap: balance; }
+  #kaos-home .kaos-lead { max-width: 45ch; font-size: clamp(15px, 1.7cqi, 18px); line-height: 1.57; color: var(--kaos-muted); }
   #kaos-home .kaos-actions { display: flex; flex-wrap: wrap; gap: 9px 16px; margin-top: 23px; align-items: center; font-size: 14px; font-weight: 650; }
   #kaos-home .kaos-actions a { display: inline-flex; align-items: center; min-height: 43px; gap: 8px; }
   #kaos-home .kaos-primary { padding-inline: 14px; color: var(--kaos-action-ink); background: var(--kaos-action); border-radius: 5px; }
   #kaos-home .kaos-secondary { color: var(--kaos-accent); padding-inline: 3px; }
   #kaos-home .kaos-standards { margin-top: 17px; color: var(--kaos-muted); font-size: 12px; }
   #kaos-home .kaos-standards span { margin-inline: .25em; }
-  #kaos-home .kaos-diagram { min-width: 0; padding: clamp(16px, 2.55cqi, 26px); background: var(--diagram-bg); color: var(--diagram-ink); border-radius: 7px; }
-  #kaos-home .kaos-diagram-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 13px; margin-bottom: 17px; border-bottom: 1px solid color-mix(in srgb, var(--diagram-line) 48%, transparent); font-size: 14px; font-weight: 640; }
-  #kaos-home .kaos-diagram-head .kaos-mono { color: var(--diagram-muted); font-size: 11px; font-weight: 400; }
-  #kaos-home .kaos-trigger { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 9px; align-items: baseline; color: var(--diagram-muted); font-size: 12px; }
-  #kaos-home .kaos-trigger code { color: #a7d6fb; font-size: 13px; }
-  #kaos-home .kaos-wire-down { width: 1px; height: 13px; margin: 5px auto 0; background: var(--diagram-line); }
-  #kaos-home .kaos-node { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: center; min-height: 64px; padding: 7px 5px; border: 1px solid #6689a5; border-radius: 4px; background: #1d3951; text-align: center; }
-  #kaos-home .kaos-node code { color: var(--diagram-ink); font-weight: 650; font-size: clamp(12px, 1.55cqi, 15px); }
-  #kaos-home .kaos-node span { color: var(--diagram-muted); font-size: clamp(11px, 1.4cqi, 13px); line-height: 1.32; }
-  #kaos-home .kaos-uptime { width: min(66%, 211px); margin-inline: auto; }
-  #kaos-home .kaos-split { position: relative; display: flex; width: calc(50% + 3px); height: 28px; margin-inline: auto; padding-top: 12px; }
-  #kaos-home .kaos-split::before { position: absolute; top: 0; left: 50%; content: ""; width: 1px; height: 12px; background: var(--diagram-line); }
-  #kaos-home .kaos-split span { flex: 1; border-top: 1px solid var(--diagram-line); }
-  #kaos-home .kaos-split span:first-child { border-left: 1px solid var(--diagram-line); }
-  #kaos-home .kaos-split span:last-child { border-color: var(--diagram-orange); border-right: 1px solid var(--diagram-orange); }
-  #kaos-home .kaos-outputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  #kaos-home .kaos-route { display: grid; grid-template-rows: auto 1fr; }
-  #kaos-home .kaos-route-label { justify-self: center; padding-block: 2px 5px; font: 650 11px/1.4 var(--mono); color: #a7d6fb; }
-  #kaos-home .kaos-route:last-child .kaos-route-label { color: var(--diagram-orange); }
-  #kaos-home .kaos-diagram-foot { margin-top: 13px; color: var(--diagram-muted); font-size: 12px; text-align: center; }
+  #kaos-home .kaos-architecture { margin-top: clamp(23px, 3.4cqi, 36px); }
+  #kaos-home .kaos-architecture figcaption { margin-bottom: 10px; color: var(--kaos-muted); font-size: 14px; font-weight: 650; }
+  #kaos-home .kaos-arch { display: block; width: 100%; height: auto; fill: var(--kaos-ink); }
+  #kaos-home .kaos-arch--compact { display: none; max-width: 410px; margin-inline: auto; }
+  #kaos-home .kaos-arch .arch-app { fill: var(--arch-app); stroke: var(--kaos-line); }
+  #kaos-home .kaos-arch .arch-kernel { fill: var(--arch-kernel); stroke: var(--arch-line); }
+  #kaos-home .kaos-arch .arch-node { fill: var(--arch-node); stroke: var(--arch-line); }
+  #kaos-home .kaos-arch .arch-slots { stroke: var(--kaos-accent); stroke-width: 1.5; }
+  #kaos-home .kaos-arch .arch-layer { fill: var(--kaos-muted); font-size: 15px; font-weight: 750; letter-spacing: .09em; }
+  #kaos-home .kaos-arch .arch-title { font-size: 19px; font-weight: 720; }
+  #kaos-home .kaos-arch .arch-detail { fill: var(--kaos-muted); font-size: 15px; }
+  #kaos-home .kaos-arch .arch-wire { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #kaos-home .kaos-arch .arch-wire.arch-event { stroke: var(--kaos-accent); }
+  #kaos-home .kaos-arch .arch-wire.arch-state { stroke: var(--kaos-muted); }
+  #kaos-home .kaos-arch .arch-wire.arch-call { stroke: var(--kaos-orange); }
+  #kaos-home .kaos-arch .arch-event { fill: var(--kaos-accent); }
+  #kaos-home .kaos-arch .arch-state { fill: var(--kaos-muted); }
+  #kaos-home .kaos-arch .arch-call { fill: var(--kaos-orange); }
+  #kaos-home .kaos-arch .arch-wire { fill: none; }
+  #kaos-home .kaos-arch .arch-label { font-size: 15px; font-weight: 650; }
+  #kaos-home .kaos-arch--compact :is(.arch-title, .arch-layer) { font-size: 15px; }
+  #kaos-home .kaos-arch--compact :is(.arch-detail, .arch-label) { font-size: 14px; }
   #kaos-home h2 { font-size: clamp(23px, 3.25cqi, 34px); letter-spacing: -.044em; font-weight: 720; line-height: 1.18; }
   #kaos-home .kaos-model { padding-block: clamp(26px, 4.1cqi, 42px); }
   #kaos-home .kaos-model-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px clamp(18px, 3.6cqi, 38px); margin-top: 17px; }
@@ -105,11 +107,12 @@
   #kaos-home .kaos-outbound { color: var(--kaos-accent); }
   #kaos-home .kaos-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 9px 14px; padding: 16px 0 21px; border-top: 1px solid var(--kaos-line); color: var(--kaos-muted); font-size: 13px; }
   #kaos-home .kaos-footer div { display: flex; flex-wrap: wrap; gap: 9px 19px; }
-  @container (max-width: 690px) {
-    #kaos-home .kaos-hero { grid-template-columns: minmax(0, 1fr); }
+  @container (max-width: 710px) {
+    #kaos-home .kaos-intro { grid-template-columns: minmax(0, 1fr); }
     #kaos-home h1 { max-width: 16ch; }
     #kaos-home .kaos-lead { max-width: 58ch; }
-    #kaos-home .kaos-diagram { max-width: 500px; }
+    #kaos-home .kaos-arch--wide { display: none; }
+    #kaos-home .kaos-arch--compact { display: block; }
   }
   @container (max-width: 490px) {
     #kaos-home .kaos-header { flex-wrap: wrap; gap: 0 13px; padding-block: 8px; }
@@ -146,33 +149,136 @@
       <section class="kaos-hero" aria-labelledby="kaos-title">
         <div class="kaos-intro">
           <h1 id="kaos-title" data-ru="Прошивки на конечных автоматах">Firmware built with state machines</h1>
-          <p class="kaos-lead" data-ru="Лёгкое кооперативное ядро для 32-битных микроконтроллеров. Таймеры и прерывания ставят события. Автоматы обрабатывают их в фиксированном порядке.">A lightweight cooperative kernel for 32-bit microcontrollers. Timers and interrupts post events. State machines handle them in a fixed order.</p>
-          <div class="kaos-actions">
-            <a class="kaos-primary" href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span data-ru="Запустить пример на ПК">Run the POSIX example</span><span aria-hidden="true">↗</span></a>
-            <a class="kaos-secondary" href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener"><span data-ru="Исходники">Source code</span><span aria-hidden="true">↗</span></a>
+          <div>
+            <p class="kaos-lead" data-ru="Лёгкое кооперативное ядро для 32-битных микроконтроллеров. Обработчик автомата получает текущее состояние и ожидающие события, выполняет один короткий шаг и возвращает следующее состояние.">A lightweight cooperative kernel for 32-bit microcontrollers. Each state-machine callback receives its current state and pending events, runs one short step, and returns the next state.</p>
+            <div class="kaos-actions">
+              <a class="kaos-primary" href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span data-ru="Запустить пример на ПК">Run the POSIX example</span><span aria-hidden="true">↗</span></a>
+              <a class="kaos-secondary" href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener"><span data-ru="Исходники">Source code</span><span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="kaos-standards">C17 <span aria-hidden="true">·</span> C++17 <span aria-hidden="true">·</span> Apache-2.0</div>
           </div>
-          <div class="kaos-standards">C17 <span aria-hidden="true">·</span> C++17 <span aria-hidden="true">·</span> Apache-2.0</div>
         </div>
 
-        <figure class="kaos-diagram">
-          <figcaption class="kaos-diagram-head">
-            <span data-ru="Вывод uptime">Uptime demo</span><span class="kaos-mono">CH32V203</span>
-          </figcaption>
-          <div class="kaos-trigger"><code>Sys_Timeout</code><span data-ru="раз в секунду">every second</span></div>
-          <div class="kaos-wire-down" aria-hidden="true"></div>
-          <div class="kaos-node kaos-uptime"><code>FSM_Uptime</code><span data-ru="Формирует строку">Formats the uptime line</span></div>
-          <div class="kaos-split" aria-hidden="true"><span></span><span></span></div>
-          <div class="kaos-outputs">
-            <div class="kaos-route">
-              <span class="kaos-route-label">SDI</span>
-              <div class="kaos-node"><code>FSM_Printf</code><span data-ru="Проверка по таймеру 1 мс">Retries on a 1&#160;ms timer</span></div>
-            </div>
-            <div class="kaos-route">
-              <span class="kaos-route-label">UART</span>
-              <div class="kaos-node"><code>FSM_Printf</code><span data-ru="Продолжение по IRQ DMA">Resumes on the DMA interrupt</span></div>
-            </div>
-          </div>
-          <p class="kaos-diagram-foot" data-ru="Способ вывода выбирается при сборке.">Select the output at build time.</p>
+        <figure class="kaos-architecture">
+          <figcaption data-ru="Архитектура ядра">Kernel architecture</figcaption>
+
+          <svg class="kaos-arch kaos-arch--wide" viewBox="0 0 920 383" role="img" aria-labelledby="arch-wide-title arch-wide-desc">
+            <title id="arch-wide-title" data-ru="Архитектура КАОС">KAOS-RT architecture</title>
+            <desc id="arch-wide-desc" data-ru="Прерывания, таймеры и автоматы ставят события в слоты КА. Слот хранит состояние и маску ожидающих событий. Диспетчер по возрастанию ID передаёт состояние и события готовым обработчикам и сохраняет возвращённое состояние.">Interrupts, timers and state machines post events to FSM slots. Each slot holds the current state and pending event mask. In ascending ID order, the dispatcher passes the state and events to ready callbacks and stores the returned state.</desc>
+            <defs>
+              <marker id="arch-wide-event" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+                <path class="arch-event" d="M0 0L8 4L0 8Z"/>
+              </marker>
+              <marker id="arch-wide-state" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path class="arch-state" d="M0 0L8 4L0 8Z"/>
+              </marker>
+              <marker id="arch-wide-call" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path class="arch-call" d="M0 0L8 4L0 8Z"/>
+              </marker>
+            </defs>
+
+            <rect class="arch-app" x="1" y="1" width="918" height="129" rx="10"/>
+            <text class="arch-layer" x="23" y="30" data-ru="ПРИЛОЖЕНИЕ">APPLICATION</text>
+            <rect class="arch-kernel" x="1" y="207" width="918" height="175" rx="10"/>
+            <text class="arch-layer" x="23" y="238" data-ru="ЯДРО">KERNEL</text>
+
+            <g>
+              <rect class="arch-node" x="23" y="49" width="246" height="60" rx="6"/>
+              <text class="arch-title" x="38" y="74" data-ru="Прерывания">Interrupt handlers</text>
+              <text class="arch-detail" x="38" y="96" data-ru="Ставят событие автомату">Post an event to an FSM</text>
+            </g>
+            <g>
+              <rect class="arch-node" x="559" y="49" width="338" height="60" rx="6"/>
+              <text class="arch-title" x="575" y="74" data-ru="Обработчики автоматов">State-machine callbacks</text>
+              <text class="arch-detail" x="575" y="96" data-ru="Выполняют шаг и возвращают состояние">Run one step and return the next state</text>
+            </g>
+            <g>
+              <rect class="arch-node" x="23" y="265" width="226" height="84" rx="6"/>
+              <text class="arch-title" x="38" y="292" data-ru="Логические таймеры">Logical timers</text>
+              <text class="arch-detail" x="38" y="316" data-ru="Ставят события">Post events</text>
+              <text class="arch-detail" x="38" y="336" data-ru="при истечении">on expiry</text>
+            </g>
+            <g>
+              <rect class="arch-node arch-slots" x="304" y="265" width="307" height="84" rx="6"/>
+              <text class="arch-title" x="319" y="292" data-ru="Слоты автоматов">State-machine slots</text>
+              <text class="arch-detail" x="319" y="316" data-ru="Текущее состояние и маска">Current state and pending event</text>
+              <text class="arch-detail" x="319" y="336" data-ru="ожидающих событий каждого КА">mask for each FSM</text>
+            </g>
+            <g>
+              <rect class="arch-node" x="670" y="265" width="227" height="84" rx="6"/>
+              <text class="arch-title" x="685" y="292" data-ru="Диспетчер">Dispatcher</text>
+              <text class="arch-detail" x="685" y="316" data-ru="Вызывает готовые КА">Calls ready FSMs</text>
+              <text class="arch-detail" x="685" y="336" data-ru="по возрастанию ID">in ascending ID order</text>
+            </g>
+
+            <path class="arch-wire arch-event" d="M138 110V150Q138 158 146 158H366Q374 158 374 166V264" marker-end="url(#arch-wide-event)"/>
+            <text class="arch-label arch-event" x="240" y="148" text-anchor="middle" data-ru="Событие">Event</text>
+            <path class="arch-wire arch-event" d="M558 79H507Q499 79 499 87V264" marker-end="url(#arch-wide-event)"/>
+            <text class="arch-label arch-event" x="550" y="68" text-anchor="end" data-ru="Событие">Event</text>
+            <path class="arch-wire arch-event" d="M250 307H303" marker-end="url(#arch-wide-event)"/>
+            <path class="arch-wire arch-state" d="M612 307H669" marker-start="url(#arch-wide-state)" marker-end="url(#arch-wide-state)"/>
+            <path class="arch-wire arch-call" d="M780 110V264" marker-start="url(#arch-wide-call)" marker-end="url(#arch-wide-call)"/>
+            <text class="arch-label arch-call" x="794" y="189" data-ru="Вызов и возврат">Call and return</text>
+          </svg>
+
+          <svg class="kaos-arch kaos-arch--compact" viewBox="0 0 344 508" role="img" aria-labelledby="arch-compact-title arch-compact-desc">
+            <title id="arch-compact-title" data-ru="Архитектура КАОС">KAOS-RT architecture</title>
+            <desc id="arch-compact-desc" data-ru="Прерывания, таймеры и автоматы ставят события в слоты КА. Слот хранит состояние и маску ожидающих событий. Диспетчер по возрастанию ID передаёт состояние и события готовым обработчикам и сохраняет возвращённое состояние.">Interrupts, timers and state machines post events to FSM slots. Each slot holds the current state and pending event mask. In ascending ID order, the dispatcher passes the state and events to ready callbacks and stores the returned state.</desc>
+            <defs>
+              <marker id="arch-compact-event" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+                <path class="arch-event" d="M0 0L8 4L0 8Z"/>
+              </marker>
+              <marker id="arch-compact-state" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path class="arch-state" d="M0 0L8 4L0 8Z"/>
+              </marker>
+              <marker id="arch-compact-call" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path class="arch-call" d="M0 0L8 4L0 8Z"/>
+              </marker>
+            </defs>
+
+            <rect class="arch-app" x="1" y="1" width="342" height="132" rx="9"/>
+            <text class="arch-layer" x="14" y="29" data-ru="ПРИЛОЖЕНИЕ">APPLICATION</text>
+            <rect class="arch-kernel" x="1" y="205" width="342" height="302" rx="9"/>
+            <text class="arch-layer" x="14" y="232" data-ru="ЯДРО">KERNEL</text>
+
+            <g>
+              <rect class="arch-node" x="14" y="46" width="139" height="70" rx="6"/>
+              <text class="arch-title" x="24" y="70" data-ru="Прерывания">Interrupts</text>
+              <text class="arch-detail" x="24" y="94" data-ru="Ставят события">Post events</text>
+            </g>
+            <g>
+              <rect class="arch-node" x="170" y="46" width="160" height="70" rx="6"/>
+              <text class="arch-title" x="181" y="70" data-ru="Обработчики КА">FSM callbacks</text>
+              <text class="arch-detail" x="181" y="94" data-ru="Один шаг автомата">One step per call</text>
+            </g>
+            <g>
+              <rect class="arch-node arch-slots" x="14" y="251" width="310" height="68" rx="6"/>
+              <text class="arch-title" x="25" y="275" data-ru="Слоты автоматов">State-machine slots</text>
+              <text class="arch-detail" x="25" y="300" data-ru="Состояние и маска событий">Current state and pending event mask</text>
+            </g>
+            <g>
+              <rect class="arch-node" x="14" y="395" width="147" height="81" rx="6"/>
+              <text class="arch-title" x="24" y="420" data-ru="Таймеры">Logical timers</text>
+              <text class="arch-detail" x="24" y="444" data-ru="Ставят события">Post events</text>
+              <text class="arch-detail" x="24" y="463" data-ru="при истечении">on expiry</text>
+            </g>
+            <g>
+              <rect class="arch-node" x="177" y="395" width="147" height="81" rx="6"/>
+              <text class="arch-title" x="188" y="420" data-ru="Диспетчер">Dispatcher</text>
+              <text class="arch-detail" x="188" y="444" data-ru="Вызывает КА">Calls ready FSMs</text>
+              <text class="arch-detail" x="188" y="463" data-ru="по порядку ID">in ID order</text>
+            </g>
+
+            <path class="arch-wire arch-event" d="M73 117V250" marker-end="url(#arch-compact-event)"/>
+            <text class="arch-label arch-event" x="81" y="167" data-ru="Событие">Event</text>
+            <path class="arch-wire arch-event" d="M194 117V250" marker-end="url(#arch-compact-event)"/>
+            <text class="arch-label arch-event" x="202" y="167" data-ru="Событие">Event</text>
+            <path class="arch-wire arch-event" d="M87 394V320" marker-end="url(#arch-compact-event)"/>
+            <text class="arch-label arch-event" x="97" y="364" data-ru="Событие">Event</text>
+            <path class="arch-wire arch-state" d="M242 320V394" marker-start="url(#arch-compact-state)" marker-end="url(#arch-compact-state)"/>
+            <path class="arch-wire arch-call" d="M304 117V131Q304 137 310 137H329Q335 137 335 143V426Q335 432 329 432H325" marker-start="url(#arch-compact-call)" marker-end="url(#arch-compact-call)"/>
+            <text class="arch-label arch-call" x="326" y="190" text-anchor="end" data-ru="Вызов и возврат">Call and return</text>
+          </svg>
         </figure>
       </section>
 
@@ -224,7 +330,7 @@
   (() => {
     const root = document.getElementById("kaos-home");
     const labels = Array.from(root.querySelectorAll("[data-ru]"), node => ({
-      node, en: node.textContent, ru: node.dataset.ru
+      node, en: node.textContent, ru: node.getAttribute("data-ru")
     }));
     const links = Array.from(root.querySelectorAll("[data-href-ru]"), node => ({
       node, en: node.getAttribute("href"), ru: node.dataset.hrefRu
