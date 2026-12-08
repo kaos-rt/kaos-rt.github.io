@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See how a six-state parser reads u-blox UBX frames from a UART stream in short steps using KAOS-RT." data-description-ru="Разбор бинарного протокола u-blox UBX на КАОС-РВ. Автомат из шести состояний читает кадры из UART короткими шагами.">
+  <title data-ru="Конечные автоматы в прошивках — КАОС-РВ">Finite State Machines in Firmware — KAOS-RT</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#081a30, #edf3fa);
+      --muted: light-dark(#45596b, #aabac8);
+      --line: light-dark(#d7e0e3, #3a4b5c);
+      --accent: light-dark(#0959ae, #88c4ff);
+      --soft: light-dark(#eaf2fa, #192d42);
+      color: var(--ink);
+      background: light-dark(#fafbfd, #0d1724);
+      font: 16px/1.6 "Inter", "Aptos", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 1050px; padding-inline: clamp(18px, 4.4vw, 46px); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    header { display: flex; align-items: center; gap: 14px; min-height: 67px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 9px; margin-right: auto; white-space: nowrap; color: var(--ink); font-size: 24px; font-weight: 800; letter-spacing: -.05em; text-decoration: none; }
+    .mark { position: relative; width: 40px; height: 36px; overflow: hidden; border-radius: 4px; }
+    .mark img { position: absolute; top: -1px; left: -2px; width: 46px; height: 46px; }
+    .brand-rt { color: light-dark(#c44d00, #ff9a54); }
+    .languages { display: flex; gap: 2px; padding-left: 10px; border-left: 1px solid var(--line); }
+    .languages a { padding: 5px 6px; border-radius: 3px; color: var(--muted); font: 12px/1.5 ui-monospace, monospace; text-decoration: none; }
+    .languages a[aria-current="page"] { color: var(--accent); background: var(--soft); font-weight: 700; }
+    main { max-width: 75ch; margin-inline: auto; padding-block: clamp(26px, 5vw, 54px); }
+    h1 { margin: 0 0 .4em; font-size: clamp(31px, 5vw, 48px); line-height: 1.14; letter-spacing: -.04em; }
+    h2 { margin: 1.4em 0 .55em; font-size: clamp(21px, 3.4vw, 26px); line-height: 1.24; letter-spacing: -.025em; }
+    p { margin: .7em 0; }
+    .lead { max-width: 62ch; color: var(--muted); font-size: clamp(16px, 2vw, 18px); }
+    .frame { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; padding: 0; list-style: none; }
+    .frame li { margin: 0; padding: 3px 7px; border-radius: 4px; background: var(--soft); }
+    code { font: .92em ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    .transitions { display: block; width: min(100%, 540px); height: auto; margin: 14px auto; fill: var(--ink); font-size: 15px; }
+    .transitions rect { fill: var(--soft); stroke: var(--line); }
+    .transitions .state { font-weight: 700; }
+    .transitions .event { fill: var(--accent); font-size: 12px; }
+    .transitions .arrow { fill: none; stroke: var(--accent); stroke-width: 2; }
+    .transitions marker { fill: var(--accent); }
+    ul { margin: 12px 0; padding-left: 1.45em; }
+    li + li { margin-top: .45em; }
+    .contract-link { margin-top: 24px; font-weight: 650; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" data-href-ru="../?lang=ru" aria-label="KAOS-RT">
+      <span class="mark" aria-hidden="true"><img src="../kaos-rt-logo.png" alt="" width="200" height="200"></span>
+      <span>KAOS<span class="brand-rt">‑RT</span></span>
+    </a>
+    <nav class="languages" aria-label="Language / Язык">
+      <a id="lang-en" href="./" hreflang="en" aria-label="English" aria-current="page">EN</a>
+      <a id="lang-ru" href="?lang=ru" hreflang="ru" aria-label="Русский">RU</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1 data-ru="Конечные автоматы">Finite state machines</h1>
+    <p class="lead" data-ru="У конечного автомата есть конечный набор состояний и правила перехода между ними. Текущее состояние и входное событие определяют действие и следующее состояние.">A finite state machine has a limited number of states and rules for moving between them. The current state and an input event determine the action and the next state.</p>
+
+    <section aria-labelledby="example-title">
+      <h2 id="example-title" data-ru="Разбор кадров UBX">Parsing UBX frames</h2>
+      <p data-ru="UBX — бинарный протокол приёмников u-blox. Из UART поступает поток байтов, и один кадр может прийти несколькими порциями. Автомат запоминает, какое поле он сейчас читает.">UBX is a binary protocol used by u-blox receivers. A single frame can arrive in several chunks over UART. The state machine remembers which field it is reading.</p>
+      <ul class="frame" aria-label="UBX frame fields / Поля кадра UBX">
+        <li><code>B5 62</code></li>
+        <li><code>CLASS</code></li>
+        <li><code>ID</code></li>
+        <li><code data-ru="LEN (2 байта)">LEN (2 bytes)</code></li>
+        <li><code>PAYLOAD</code></li>
+        <li><code>CK_A CK_B</code></li>
+      </ul>
+      <svg class="transitions" viewBox="0 0 360 206" role="img" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title" data-ru="Шесть состояний разбора кадра UBX">Six states of the UBX frame parser</title>
+        <desc id="diagram-desc" data-ru="Автомат ищет B5 и 62, читает заголовок и, если длина больше нуля, принимает данные. Затем читает CK_A и CK_B, проверяет кадр и возвращается к поиску B5.">The parser finds B5 and 62, reads the header, and reads the payload when its length is nonzero. It then reads CK_A and CK_B, checks the frame, and returns to the search for B5.</desc>
+        <defs>
+          <marker id="arrow-tip" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M0 0L8 4L0 8Z"/>
+          </marker>
+        </defs>
+        <rect x="10" y="18" width="100" height="46" rx="6"/>
+        <rect x="130" y="18" width="100" height="46" rx="6"/>
+        <rect x="250" y="18" width="100" height="46" rx="6"/>
+        <rect x="250" y="142" width="100" height="46" rx="6"/>
+        <rect x="130" y="142" width="100" height="46" rx="6"/>
+        <rect x="10" y="142" width="100" height="46" rx="6"/>
+        <text class="state" x="60" y="46" text-anchor="middle" data-ru="Поиск B5">Find B5</text>
+        <text class="state" x="180" y="46" text-anchor="middle" data-ru="Ждём 62">Expect 62</text>
+        <text class="state" x="300" y="46" text-anchor="middle" data-ru="Заголовок">Header</text>
+        <text class="state" x="300" y="170" text-anchor="middle" data-ru="Данные">Payload</text>
+        <text class="state" x="180" y="170" text-anchor="middle">CK_A</text>
+        <text class="state" x="60" y="170" text-anchor="middle">CK_B</text>
+        <path class="arrow" d="M110 41H129" marker-end="url(#arrow-tip)"/>
+        <path class="arrow" d="M230 41H249" marker-end="url(#arrow-tip)"/>
+        <path class="arrow" d="M300 64V141" marker-end="url(#arrow-tip)"/>
+        <text class="event" x="308" y="108">N &gt; 0</text>
+        <path class="arrow" d="M276 64V95Q276 101 270 101H186Q180 101 180 107V141" marker-end="url(#arrow-tip)"/>
+        <text class="event" x="225" y="93" text-anchor="middle">N = 0</text>
+        <path class="arrow" d="M250 165H231" marker-end="url(#arrow-tip)"/>
+        <path class="arrow" d="M130 165H111" marker-end="url(#arrow-tip)"/>
+        <path class="arrow" d="M60 142V65" marker-end="url(#arrow-tip)"/>
+        <text class="event" x="68" y="113" data-ru="Следующий кадр">Next frame</text>
+      </svg>
+      <ul>
+        <li><strong data-ru="Преамбула.">Preamble.</strong> <span data-ru="Автомат ищет B5 и проверяет следующий байт. Если снова пришёл B5, он может быть началом кадра. Дождавшись 62, автомат переходит к заголовку.">The parser looks for B5 and checks the next byte. Another B5 can start a new preamble. Matching 62 advances the parser to the header.</span></li>
+        <li><strong data-ru="Длина и данные.">Length and payload.</strong> <span data-ru="Из заголовка автомат получает класс, ID и длину данных N. Длина занимает два байта, младший идёт первым. Если N превышает ёмкость буфера, автомат возвращается к поиску B5. При N = 0 он сразу переходит к CK_A.">The header provides the class, ID, and payload length N. The length is two bytes, least significant byte first. If N exceeds the buffer capacity, the parser goes back to finding B5. If N = 0, it goes straight to CK_A.</span></li>
+        <li><strong data-ru="Контрольная сумма.">Checksum.</strong> <span data-ru="Автомат обновляет два накопителя на каждом байте от CLASS до конца данных. В состоянии CK_B он сравнивает оба полученных байта суммы с расчётом и передаёт кадр приложению только при совпадении.">The parser updates two accumulators per byte from CLASS through the end of the payload. In CK_B it compares both received checksum bytes with the computed ones and delivers the frame only if they match.</span></li>
+      </ul>
+      <p><span data-ru="Например, подтверждение команды 06 01 приходит в кадре UBX-ACK-ACK. Поле 02 00 задаёт два байта данных, а 0F 38 — контрольная сумма.">For example, this UBX-ACK-ACK frame acknowledges command 06 01. The field 02 00 gives a two-byte payload, and 0F 38 is the checksum.</span> <code>B5 62 05 01 02 00 06 01 0F 38</code></p>
+      <p><a href="https://content.u-blox.com/sites/default/files/documents/u-blox-M9-MDR-2.16_InterfaceDescription_UBX-22037308.pdf#page=51" data-ru="Формат кадра в документации u-blox">UBX frame format in the u-blox documentation</a></p>
+    </section>
+
+    <section aria-labelledby="steps-title">
+      <h2 id="steps-title" data-ru="Как разбить приём на короткие шаги">Keeping each receive step short</h2>
+      <p data-ru="UART или DMA складывает байты в буфер приёма. Событие сообщает автомату, что в буфере есть данные. За один вызов он разбирает ограниченное число байтов, сохраняет состояние и счётчики и возвращает управление. Если байты остались, он снова ставит себе событие.">UART or DMA puts bytes in a receive buffer. An event tells the parser that data is available. Each callback consumes a bounded number of bytes, keeps its state and counters, and returns. If bytes remain, it posts another event to itself.</p>
+    </section>
+
+    <section aria-labelledby="test-title">
+      <h2 id="test-title" data-ru="От графа к тестам">From diagram to tests</h2>
+      <ul>
+        <li data-ru="Подать пример двумя порциями, разрезав его посередине данных. Автомат должен продолжить с сохранённой позиции и выдать один кадр.">Split the example in the middle of the payload. The parser should resume from its saved position and deliver one frame.</li>
+        <li data-ru="Подать кадр с N = 0. После заголовка автомат должен сразу прочитать CK_A и CK_B.">Feed a frame with N = 0. The parser should read CK_A and CK_B immediately after the header.</li>
+        <li data-ru="Изменить CK_B либо оборвать кадр и подать событие тайм-аута. В обоих случаях автомат должен отбросить кадр и снова искать B5.">Change CK_B or stop midway through the frame and post a timeout event. In both cases the parser should discard the frame and look for B5 again.</li>
+      </ul>
+    </section>
+
+    <p class="contract-link"><a href="../contract/" data-href-ru="../contract/?lang=ru" data-ru="Контракт КАОС-РВ">KAOS-RT contract</a></p>
+  </main>
+
+  <script>
+    if (new URLSearchParams(location.search).get("lang") === "ru") {
+      document.documentElement.lang = "ru";
+      const description = document.querySelector('meta[name="description"]');
+      description.content = description.dataset.descriptionRu;
+      document.getElementById("lang-en").removeAttribute("aria-current");
+      document.getElementById("lang-ru").setAttribute("aria-current", "page");
+      for (const label of document.querySelectorAll("[data-ru]")) {
+        label.textContent = label.getAttribute("data-ru");
+      }
+      for (const link of document.querySelectorAll("[data-href-ru]")) {
+        link.href = link.dataset.hrefRu;
+      }
+    }
+  </script>
+</body>
+</html>

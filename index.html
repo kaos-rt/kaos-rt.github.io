@@ -52,6 +52,7 @@
   #kaos-home .kaos-intro { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(16px, 4.8cqi, 50px); }
   #kaos-home h1 { max-width: 16ch; font-size: clamp(34px, 5.35cqi, 57px); font-weight: 735; letter-spacing: -.04em; line-height: 1.06; text-wrap: balance; }
   #kaos-home .kaos-lead { max-width: 45ch; font-size: clamp(15px, 1.7cqi, 18px); line-height: 1.57; color: var(--kaos-muted); }
+  #kaos-home .kaos-lead a { color: var(--kaos-accent); text-decoration: underline; text-underline-offset: .2em; }
   #kaos-home .kaos-actions { display: flex; flex-wrap: wrap; gap: 9px 16px; margin-top: 23px; align-items: center; font-size: 14px; font-weight: 650; }
   #kaos-home .kaos-actions a { display: inline-flex; align-items: center; min-height: 43px; gap: 8px; }
   #kaos-home .kaos-primary { padding-inline: 14px; color: var(--kaos-action-ink); background: var(--kaos-action); border-radius: 5px; }
@@ -157,7 +158,10 @@
         <div class="kaos-intro">
           <h1 id="kaos-title" data-ru="Прошивки на конечных автоматах">Firmware built with state machines</h1>
           <div>
-            <p class="kaos-lead" data-ru="КАОС-РВ — лёгкое кооперативное ядро для одноядерных 32-битных микроконтроллеров. Оно позволяет строить прошивку как набор конечных автоматов.">KAOS-RT is a lightweight cooperative kernel for single-core 32-bit microcontrollers. It lets you build firmware as a set of finite state machines.</p>
+            <p class="kaos-lead">
+              <span data-ru="КАОС-РВ — лёгкое кооперативное ядро для одноядерных 32-битных микроконтроллеров. Оно позволяет строить прошивку как набор">KAOS-RT is a lightweight cooperative kernel for single-core 32-bit microcontrollers. It lets you build firmware as a set of</span>
+              <a href="state-machines/" data-href-ru="state-machines/?lang=ru" data-ru="конечных автоматов">finite state machines</a>.
+            </p>
             <div class="kaos-actions">
               <a class="kaos-primary" href="https://github.com/kaos-rt/kaos-rt/tree/main/example/posix" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/example/posix/README.ru.md" target="_blank" rel="noopener"><span data-ru="Запустить пример на ПК">Run the POSIX example</span><span aria-hidden="true">↗</span></a>
               <a class="kaos-secondary" href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener"><span data-ru="Исходники">Source code</span><span aria-hidden="true">↗</span></a>
