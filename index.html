@@ -136,7 +136,7 @@
       </a>
       <nav class="kaos-nav" aria-label="Navigation / Навигация">
         <a href="#kaos-examples" data-ru="Примеры">Examples</a>
-        <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.md" data-href-ru="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.ru.md" target="_blank" rel="noopener" data-ru="Контракт">Contract</a>
+        <a href="contract/" data-href-ru="contract/?lang=ru" data-ru="Контракт">Contract</a>
         <a href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <div class="kaos-language" role="group" aria-label="Language / Язык">
@@ -350,6 +350,7 @@
     for (const button of languageButtons) {
       button.addEventListener("click", () => setLanguage(button.dataset.language));
     }
+    if (new URLSearchParams(location.search).get("lang") === "ru") setLanguage("ru");
   })();
 </script>
 </body>

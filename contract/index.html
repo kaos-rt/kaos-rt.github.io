@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The KAOS-RT contract defines the responsibilities of the kernel, the port, and the application.">
+  <title>KAOS-RT Contract</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#081a30, #edf3fa);
+      --muted: light-dark(#45596b, #aabac8);
+      --line: light-dark(#d7e0e3, #3a4b5c);
+      --accent: light-dark(#0959ae, #88c4ff);
+      --soft: light-dark(#eaf2fa, #192d42);
+      --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      color: var(--ink);
+      background: light-dark(#fafbfd, #0d1724);
+      font: 16px/1.6 "Inter", "Aptos", system-ui, -apple-system, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 1050px; padding-inline: clamp(18px, 4.4vw, 46px); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    header { display: flex; align-items: center; gap: 14px; min-height: 67px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 9px; margin-right: auto; white-space: nowrap; color: var(--ink); font-size: 24px; font-weight: 800; letter-spacing: -.05em; text-decoration: none; }
+    .mark { position: relative; width: 40px; height: 36px; overflow: hidden; border-radius: 4px; }
+    .mark img { position: absolute; top: -1px; left: -2px; width: 46px; height: 46px; }
+    .brand-rt { color: light-dark(#c44d00, #ff9a54); }
+    .languages { display: flex; gap: 2px; padding-left: 10px; border-left: 1px solid var(--line); }
+    .languages a { padding: 5px 6px; border-radius: 3px; color: var(--muted); font: 12px/1.5 var(--mono); text-decoration: none; }
+    .languages a[aria-current="page"] { color: var(--accent); background: var(--soft); font-weight: 700; }
+    main { max-width: 75ch; margin-inline: auto; padding-block: clamp(26px, 5vw, 54px); }
+    h1 { margin: 0 0 .4em; font-size: clamp(31px, 5vw, 48px); line-height: 1.14; letter-spacing: -.04em; }
+    h2 { margin-top: 1.65em; margin-bottom: .55em; font-size: clamp(21px, 3.4vw, 26px); line-height: 1.24; letter-spacing: -.025em; scroll-margin-top: 18px; }
+    h2:target { color: var(--accent); }
+    p { margin-block: .7em; }
+    .source { margin-top: 0; margin-bottom: 25px; font-size: 14px; }
+    .contents { margin-block: 24px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 6px; }
+    .contents strong { font-size: 14px; }
+    .contents ul { margin-block: 6px 0; padding-left: 1.35em; }
+    .contents li { margin-block: .2em; }
+    #contract { overflow-wrap: anywhere; }
+    code { font-family: var(--mono); font-size: .88em; padding: .1em .3em; border-radius: 3px; background: var(--soft); }
+    pre { max-width: 100%; overflow: auto; padding: 12px 14px; background: var(--soft); border-radius: 5px; }
+    pre code { padding: 0; }
+    .status { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" id="home" href="../" aria-label="KAOS-RT">
+      <span class="mark" aria-hidden="true"><img src="../kaos-rt-logo.png" alt="" width="200" height="200"></span>
+      <span>KAOS<span class="brand-rt">‑RT</span></span>
+    </a>
+    <nav class="languages" aria-label="Language / Язык">
+      <a id="lang-en" href="./" hreflang="en" aria-label="English" aria-current="page">EN</a>
+      <a id="lang-ru" href="?lang=ru" hreflang="ru" aria-label="Русский">RU</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1 id="title">KAOS-RT Contract</h1>
+    <p class="source">
+      <a id="source" href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.md">Source on GitHub ↗</a>
+    </p>
+    <p class="status" id="status" role="status" hidden></p>
+    <noscript><p>Read the contract on GitHub in <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.md">English</a> or <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.ru.md">Russian</a>.</p></noscript>
+    <nav class="contents" id="contents" aria-labelledby="contents-label" hidden>
+      <strong id="contents-label">Contents</strong>
+      <ul></ul>
+    </nav>
+    <article id="contract" aria-labelledby="title"></article>
+  </main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@15.0.3/dist/browser/markdown-it.umd.min.js" integrity="sha384-ARStLecQmtLYjBgfD3+w+irhiSoLTnFk/ne6c0gRWQKQtC9791ZLMQ9D3OaBISt3" crossorigin="anonymous"></script>
+  <script>
+    (() => {
+      const russian = new URLSearchParams(location.search).get("lang") === "ru";
+      const suffix = russian ? ".ru.md" : ".md";
+      const docs = "https://github.com/kaos-rt/kaos-rt/blob/main/docs/";
+      const raw = "https://raw.githubusercontent.com/kaos-rt/kaos-rt/main/docs/";
+      const file = "KAOS-RT-CONTRACT" + suffix;
+      const article = document.getElementById("contract");
+      const title = document.getElementById("title");
+      const source = document.getElementById("source");
+      const contents = document.getElementById("contents");
+      const status = document.getElementById("status");
+      const englishLink = document.getElementById("lang-en");
+      const russianLink = document.getElementById("lang-ru");
+
+      function updateLanguageLinks() {
+        englishLink.href = "./" + location.hash;
+        russianLink.href = "?lang=ru" + location.hash;
+      }
+
+      updateLanguageLinks();
+      window.addEventListener("hashchange", updateLanguageLinks);
+      if (russian) {
+        document.documentElement.lang = "ru";
+        document.getElementById("home").href = "../?lang=ru";
+        document.getElementById("contents-label").textContent = "Содержание";
+        englishLink.removeAttribute("aria-current");
+        russianLink.setAttribute("aria-current", "page");
+        title.textContent = "Контракт KAOS-RT";
+        source.textContent = "Исходник на GitHub ↗";
+      }
+      document.title = title.textContent;
+      source.href = docs + file;
+      status.textContent = russian ? "Загружаем контракт…" : "Loading contract…";
+      status.hidden = false;
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          const renderer = window.markdownit({html: false});
+          const response = await fetch(raw + file, {cache: "no-cache", signal: AbortSignal.timeout(12000)});
+          if (!response.ok) throw new Error("Contract fetch failed");
+          const body = document.createElement("template");
+          body.innerHTML = renderer.render(await response.text());
+          const heading = body.content.querySelector("h1");
+          if (!heading) throw new Error("Contract title missing");
+          document.title = title.textContent = heading.textContent;
+          const languageLine = heading.nextElementSibling;
+          if (languageLine?.matches("p") && languageLine.textContent === "English · Русский") languageLine.remove();
+          heading.remove();
+
+          for (const link of body.content.querySelectorAll("a[href]")) {
+            const href = link.getAttribute("href");
+            if (href.startsWith("#")) continue;
+            link.href = new URL(href, docs + file).href;
+          }
+          const items = contents.querySelector("ul");
+          for (const section of body.content.querySelectorAll("h2")) {
+            const id = section.textContent.match(/^KAOS-SRS-\d+/)?.[0].toLowerCase();
+            if (!id) continue;
+            section.id = id;
+            const item = document.createElement("li");
+            const link = document.createElement("a");
+            link.href = "#" + id;
+            link.textContent = section.textContent;
+            item.append(link);
+            items.append(item);
+          }
+          article.replaceChildren(body.content);
+          contents.hidden = !items.children.length;
+          status.hidden = true;
+          if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+        } catch {
+          status.textContent = russian
+            ? "Не удалось загрузить контракт. Его можно открыть на GitHub по ссылке выше."
+            : "The contract could not be loaded. Use the GitHub link above to read it.";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
