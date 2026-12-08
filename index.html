@@ -81,11 +81,11 @@
   #kaos-home .kaos-arch--compact :is(.arch-title, .arch-layer) { font-size: 15px; }
   #kaos-home .kaos-arch--compact :is(.arch-detail, .arch-label) { font-size: 14px; }
   #kaos-home h2 { font-size: clamp(23px, 3.25cqi, 34px); letter-spacing: -.044em; font-weight: 720; line-height: 1.18; }
-  #kaos-home .kaos-model { padding-block: clamp(26px, 4.1cqi, 42px); }
-  #kaos-home .kaos-model-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px clamp(18px, 3.6cqi, 38px); margin-top: 17px; }
-  #kaos-home .kaos-model-grid h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-  #kaos-home .kaos-model-grid p { font-size: 14px; color: var(--kaos-muted); }
-  #kaos-home .kaos-memory { background: var(--kaos-soft); border-radius: 6px; padding: clamp(16px, 2.5cqi, 26px); }
+  #kaos-home .kaos-benefits { padding-bottom: clamp(26px, 4.1cqi, 42px); }
+  #kaos-home .kaos-benefits-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px clamp(18px, 3.6cqi, 38px); margin-top: 17px; }
+  #kaos-home .kaos-benefits-grid h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  #kaos-home .kaos-benefits-grid p { font-size: 14px; color: var(--kaos-muted); }
+  #kaos-home .kaos-memory { background: var(--kaos-soft); border-radius: 6px; padding: clamp(16px, 2.5cqi, 26px); margin-bottom: clamp(26px, 4.1cqi, 42px); }
   #kaos-home .kaos-memory-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px clamp(18px, 4cqi, 42px); }
   #kaos-home .kaos-memory h2 { font-size: clamp(22px, 2.65cqi, 27px); }
   #kaos-home .kaos-measurements { display: flex; flex-wrap: wrap; gap: 4px clamp(12px, 2.8cqi, 29px); align-items: baseline; }
@@ -120,7 +120,7 @@
     #kaos-home .kaos-brand { order: 0; }
     #kaos-home .kaos-language { order: 1; }
     #kaos-home .kaos-nav { order: 2; flex-basis: 100%; min-height: 32px; gap: 19px; font-size: 13px; }
-    #kaos-home .kaos-model-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+    #kaos-home .kaos-benefits-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
     #kaos-home .kaos-measurements p + p { border-left: 0; padding-left: 0; }
     #kaos-home .kaos-examples li a { grid-template-columns: minmax(0, 1fr) auto auto; }
     #kaos-home .kaos-example-desc { grid-row: 2; grid-column: 1 / 3; }
@@ -283,6 +283,24 @@
         </figure>
       </section>
 
+      <section class="kaos-benefits" aria-labelledby="kaos-benefits-title">
+        <h2 id="kaos-benefits-title" data-ru="Что даёт КАОС">Why KAOS-RT</h2>
+        <div class="kaos-benefits-grid">
+          <div>
+            <h3 data-ru="Несколько операций в одном цикле">Multiple operations in one loop</h3>
+            <p data-ru="Пока один автомат ждёт завершения DMA, другие продолжают обрабатывать команды и события датчиков.">While one state machine waits for DMA to complete, others can handle commands and sensor events.</p>
+          </div>
+          <div>
+            <h3 data-ru="Понятное поведение прошивки">Explicit states and transitions</h3>
+            <p data-ru="Состояния и переходы описаны в коде автомата. Видно, что он ждёт и какое событие запускает следующий шаг.">The state machine code shows what it is waiting for and which event triggers its next step.</p>
+          </div>
+          <div>
+            <h3 data-ru="Память известна заранее">A fixed memory budget</h3>
+            <p data-ru="Число слотов автоматов и таймеров задаётся при сборке. Ядро обходится без динамического выделения памяти.">State machine and timer slot counts are set at build time. The kernel uses static allocation throughout.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="kaos-memory" aria-labelledby="kaos-memory-title">
         <div class="kaos-memory-heading">
           <h2 id="kaos-memory-title" data-ru="Размер ядра">Memory footprint</h2>
@@ -295,15 +313,6 @@
         <div class="kaos-memory-foot">
           <p data-ru="Дополнительный слот · 12 байт на автомат, 24 байта на таймер">Each additional slot · 12 bytes per state machine, 24 per timer</p>
           <a href="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8#kernel-size" data-href-ru="https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8/blob/main/README.ru.md#размер-ядра" target="_blank" rel="noopener"><span data-ru="Подробнее о замере">Measurement details</span> <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
-
-      <section class="kaos-model" aria-labelledby="kaos-model-title">
-        <h2 id="kaos-model-title" data-ru="Как работает ядро">How the kernel works</h2>
-        <div class="kaos-model-grid">
-          <div><h3 data-ru="События">Events</h3><p data-ru="Автомат получает маску событий. Повторная постановка уже ожидающего события объединяется с предыдущей.">Each machine receives a bitmask. Repeated posts of a pending event merge into one.</p></div>
-          <div><h3 data-ru="Порядок выполнения">Execution order</h3><p data-ru="Диспетчер вызывает автоматы по возрастанию ID. Каждый обработчик выполняет короткий шаг и возвращает управление.">The dispatcher calls machines in ascending ID order. Each callback runs a short step and returns.</p></div>
-          <div><h3 data-ru="Статическая память">Static memory</h3><p data-ru="Число слотов автоматов и таймеров задаётся при сборке.">State machine and timer slot counts are set at build time.</p></div>
         </div>
       </section>
 
