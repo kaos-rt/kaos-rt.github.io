@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="See how a six-state parser reads u-blox UBX frames from a UART stream in short steps using KAOS-RT." data-description-ru="Разбор бинарного протокола u-blox UBX на КАОС-РВ. Автомат из шести состояний читает кадры из UART короткими шагами.">
+  <meta name="description" content="States, events, and transitions in a finite state machine, illustrated by a parser for u-blox UBX frames." data-description-ru="Состояния, события и переходы конечного автомата на примере разбора кадров u-blox UBX.">
   <title data-ru="Конечные автоматы в прошивках — КАОС-РВ">Finite State Machines in Firmware — KAOS-RT</title>
   <style>
     :root {
@@ -62,11 +62,11 @@
 
   <main>
     <h1 data-ru="Конечные автоматы">Finite state machines</h1>
-    <p class="lead" data-ru="У конечного автомата есть конечный набор состояний и правила перехода между ними. Текущее состояние и входное событие определяют действие и следующее состояние.">A finite state machine has a limited number of states and rules for moving between them. The current state and an input event determine the action and the next state.</p>
+    <p class="lead" data-ru="У автомата конечное число состояний. Текущее состояние и событие определяют действие и следующее состояние.">A finite state machine has a finite set of states. Its current state and input event determine the action and next state.</p>
 
     <section aria-labelledby="example-title">
       <h2 id="example-title" data-ru="Разбор кадров UBX">Parsing UBX frames</h2>
-      <p data-ru="UBX — бинарный протокол приёмников u-blox. Из UART поступает поток байтов, и один кадр может прийти несколькими порциями. Автомат запоминает, какое поле он сейчас читает.">UBX is a binary protocol used by u-blox receivers. A single frame can arrive in several chunks over UART. The state machine remembers which field it is reading.</p>
+      <p><span data-ru="UBX — бинарный протокол приёмников u-blox. Кадр по UART может прийти частями.">UBX is a binary protocol used by u-blox receivers. A UBX frame can arrive over UART in chunks.</span> <strong data-ru="Состояние">The state</strong> <span data-ru="автомата указывает, какую часть кадра он читает. При неполном заголовке автомат ждёт остальные байты в состоянии «Заголовок».">identifies which part of the frame the parser is reading. With a partial header, the state machine waits for the remaining bytes in Header.</span></p>
       <ul class="frame" aria-label="UBX frame fields / Поля кадра UBX">
         <li><code>B5 62</code></li>
         <li><code>CLASS</code></li>
@@ -106,26 +106,23 @@
         <path class="arrow" d="M60 142V65" marker-end="url(#arrow-tip)"/>
         <text class="event" x="68" y="113" data-ru="Следующий кадр">Next frame</text>
       </svg>
+      <p id="steps-title"><span data-ru="Входное">An input</span> <strong data-ru="событие">event</strong> <span data-ru="— получение байта или тайм-аут. В состоянии «Поиск B5» байт 62 пропускается. В состоянии «Ждём 62» тот же байт переводит автомат в «Заголовок».">is a received byte or a timeout. In Find B5, the parser skips byte 62. In Expect 62, the same byte moves the parser to Header.</span></p>
       <ul>
-        <li><strong data-ru="Преамбула.">Preamble.</strong> <span data-ru="Автомат ищет B5 и проверяет следующий байт. Если снова пришёл B5, он может быть началом кадра. Дождавшись 62, автомат переходит к заголовку.">The parser looks for B5 and checks the next byte. Another B5 can start a new preamble. Matching 62 advances the parser to the header.</span></li>
-        <li><strong data-ru="Длина и данные.">Length and payload.</strong> <span data-ru="Из заголовка автомат получает класс, ID и длину данных N. Длина занимает два байта, младший идёт первым. Если N превышает ёмкость буфера, автомат возвращается к поиску B5. При N = 0 он сразу переходит к CK_A.">The header provides the class, ID, and payload length N. The length is two bytes, least significant byte first. If N exceeds the buffer capacity, the parser goes back to finding B5. If N = 0, it goes straight to CK_A.</span></li>
-        <li><strong data-ru="Контрольная сумма.">Checksum.</strong> <span data-ru="Автомат обновляет два накопителя на каждом байте от CLASS до конца данных. В состоянии CK_B он сравнивает оба полученных байта суммы с расчётом и передаёт кадр приложению только при совпадении.">The parser updates two accumulators per byte from CLASS through the end of the payload. In CK_B it compares both received checksum bytes with the computed ones and delivers the frame only if they match.</span></li>
+        <li><strong data-ru="Преамбула.">Preamble.</strong> <span data-ru="После B5 байт 62 переводит автомат в «Заголовок». Повторный B5 начинает новую преамбулу. Любой другой байт возвращает автомат к поиску B5.">After B5, byte 62 moves the parser to Header. Another B5 starts a new preamble. Any other byte sends the parser back to Find B5.</span></li>
+        <li><strong data-ru="Длина и данные.">Length and payload.</strong> <span data-ru="Заголовок содержит класс, ID и длину данных N. Длина занимает два байта, младший первым. При N = 0 автомат переходит к CK_A. Если N превышает ёмкость буфера данных, автомат снова ищет B5.">The header carries class, ID, and a two-byte payload length N, least significant byte first. Zero length leads to CK_A. A length beyond the payload buffer capacity sends the parser back to Find B5.</span></li>
+        <li><strong data-ru="Контрольная сумма.">Checksum.</strong> <span data-ru="Сумма считается по байтам от CLASS до конца данных. В состоянии CK_B автомат проверяет оба байта суммы и передаёт кадр приложению при совпадении.">The checksum covers CLASS through the end of the payload. In CK_B, the parser checks both checksum bytes and delivers the frame if they match.</span></li>
       </ul>
-      <p><span data-ru="Например, подтверждение команды 06 01 приходит в кадре UBX-ACK-ACK. Поле 02 00 задаёт два байта данных, а 0F 38 — контрольная сумма.">For example, this UBX-ACK-ACK frame acknowledges command 06 01. The field 02 00 gives a two-byte payload, and 0F 38 is the checksum.</span> <code>B5 62 05 01 02 00 06 01 0F 38</code></p>
+      <p data-ru="На графе показаны шесть управляющих состояний. Полное состояние включает также длину данных, позицию в кадре и накопители контрольной суммы. Например, переход из «Данных» в CK_A происходит после чтения N байтов.">The diagram shows six control states. The full state also includes the payload length, the frame position, and the checksum accumulators. For example, the transition from Payload to CK_A occurs after N bytes have been read.</p>
+      <p><span data-ru="UBX-ACK-ACK подтверждает команду 06 01. Длина данных — 02 00, контрольная сумма — 0F 38.">This UBX-ACK-ACK frame acknowledges command 06 01. The payload length is 02 00 and the checksum is 0F 38.</span> <code>B5 62 05 01 02 00 06 01 0F 38</code></p>
       <p><a href="https://content.u-blox.com/sites/default/files/documents/u-blox-M9-MDR-2.16_InterfaceDescription_UBX-22037308.pdf#page=51" data-ru="Формат кадра в документации u-blox">UBX frame format in the u-blox documentation</a></p>
-    </section>
-
-    <section aria-labelledby="steps-title">
-      <h2 id="steps-title" data-ru="Как разбить приём на короткие шаги">Keeping each receive step short</h2>
-      <p data-ru="UART или DMA складывает байты в буфер приёма. Событие сообщает автомату, что в буфере есть данные. За один вызов он разбирает ограниченное число байтов, сохраняет состояние и счётчики и возвращает управление. Если байты остались, он снова ставит себе событие.">UART or DMA puts bytes in a receive buffer. An event tells the parser that data is available. Each callback consumes a bounded number of bytes, keeps its state and counters, and returns. If bytes remain, it posts another event to itself.</p>
     </section>
 
     <section aria-labelledby="test-title">
       <h2 id="test-title" data-ru="От графа к тестам">From diagram to tests</h2>
       <ul>
-        <li data-ru="Подать пример двумя порциями, разрезав его посередине данных. Автомат должен продолжить с сохранённой позиции и выдать один кадр.">Split the example in the middle of the payload. The parser should resume from its saved position and deliver one frame.</li>
-        <li data-ru="Подать кадр с N = 0. После заголовка автомат должен сразу прочитать CK_A и CK_B.">Feed a frame with N = 0. The parser should read CK_A and CK_B immediately after the header.</li>
-        <li data-ru="Изменить CK_B либо оборвать кадр и подать событие тайм-аута. В обоих случаях автомат должен отбросить кадр и снова искать B5.">Change CK_B or stop midway through the frame and post a timeout event. In both cases the parser should discard the frame and look for B5 again.</li>
+        <li data-ru="Разделить кадр посередине данных. Автомат выдаёт один кадр после второй порции.">Split the frame in the middle of the payload. The parser delivers one frame after the second chunk.</li>
+        <li data-ru="Подать кадр с N = 0. Сразу после заголовка автомат читает CK_A и CK_B.">Feed a frame with N = 0. The parser reads CK_A and CK_B immediately after the header.</li>
+        <li data-ru="Испортить CK_B или подать событие тайм-аута на неполном кадре. Автомат отбрасывает кадр и снова ищет B5.">Corrupt CK_B or post a timeout event mid-frame. The parser discards the frame and looks for B5 again.</li>
       </ul>
     </section>
 
