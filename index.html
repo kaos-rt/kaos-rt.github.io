@@ -81,6 +81,11 @@
   #kaos-home .kaos-arch--compact :is(.arch-title, .arch-layer) { font-size: 15px; }
   #kaos-home .kaos-arch--compact :is(.arch-detail, .arch-label) { font-size: 14px; }
   #kaos-home h2 { font-size: clamp(23px, 3.25cqi, 34px); letter-spacing: -.044em; font-weight: 720; line-height: 1.18; }
+  #kaos-home .kaos-glossary { padding-bottom: clamp(26px, 4.1cqi, 42px); }
+  #kaos-home .kaos-glossary dl { margin: 14px 0 0; border-top: 1px solid var(--kaos-line); font-size: 14px; }
+  #kaos-home .kaos-glossary dl div { display: grid; grid-template-columns: minmax(110px, 17%) minmax(0, 1fr); gap: 3px 16px; padding-block: 9px; border-bottom: 1px solid var(--kaos-line); }
+  #kaos-home .kaos-glossary dt { font-weight: 700; }
+  #kaos-home .kaos-glossary dd { margin: 0; color: var(--kaos-muted); }
   #kaos-home .kaos-benefits { padding-bottom: clamp(26px, 4.1cqi, 42px); }
   #kaos-home .kaos-benefits-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px clamp(18px, 3.6cqi, 38px); margin-top: 17px; }
   #kaos-home .kaos-benefits-grid h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
@@ -120,6 +125,7 @@
     #kaos-home .kaos-brand { order: 0; }
     #kaos-home .kaos-language { order: 1; }
     #kaos-home .kaos-nav { order: 2; flex-basis: 100%; min-height: 32px; gap: 19px; font-size: 13px; }
+    #kaos-home .kaos-glossary dl div { grid-template-columns: minmax(0, 1fr); }
     #kaos-home .kaos-benefits-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
     #kaos-home .kaos-measurements p + p { border-left: 0; padding-left: 0; }
     #kaos-home .kaos-examples li a { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -281,6 +287,32 @@
             <text class="arch-label arch-call" x="326" y="190" text-anchor="end" data-ru="Вызов и возврат">Call and return</text>
           </svg>
         </figure>
+      </section>
+
+      <section class="kaos-glossary" aria-labelledby="kaos-glossary-title">
+        <h2 id="kaos-glossary-title" data-ru="Из чего состоит КАОС">KAOS-RT concepts</h2>
+        <dl>
+          <div>
+            <dt data-ru="Событие">Event</dt>
+            <dd data-ru="Сообщает автомату, что пора отреагировать. Например, DMA завершил передачу.">Signals that a state machine has something to handle, such as a completed DMA transfer.</dd>
+          </div>
+          <div>
+            <dt data-ru="Состояние">State</dt>
+            <dd data-ru="Показывает, на каком этапе находится автомат. От него зависит реакция на событие.">Records the current stage and determines how the state machine responds to events.</dd>
+          </div>
+          <div>
+            <dt data-ru="Автомат">State machine</dt>
+            <dd data-ru="Получает текущее состояние и ожидающие события, выполняет один короткий шаг и возвращает следующее состояние.">Receives the current state and pending events, runs one short step, and returns the next state.</dd>
+          </div>
+          <div>
+            <dt data-ru="Диспетчер">Dispatcher</dt>
+            <dd data-ru="Вызывает автоматы с ожидающими событиями по возрастанию их ID.">Calls state machines with pending events in ascending ID order.</dd>
+          </div>
+          <div>
+            <dt data-ru="Таймер">Timer</dt>
+            <dd data-ru="Ставит событие указанному автомату при истечении интервала. Может сработать один раз или периодически.">Posts an event to a specified state machine on expiry, once or periodically.</dd>
+          </div>
+        </dl>
       </section>
 
       <section class="kaos-benefits" aria-labelledby="kaos-benefits-title">
