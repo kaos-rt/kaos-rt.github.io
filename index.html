@@ -331,18 +331,18 @@
       </section>
 
       <section class="kaos-benefits" aria-labelledby="kaos-benefits-title">
-        <h2 id="kaos-benefits-title" data-ru="Что даёт КАОС">Why KAOS-RT</h2>
+        <h2 id="kaos-benefits-title" data-ru="Преимущества КАОС">Benefits of KAOS-RT</h2>
         <div class="kaos-benefits-grid">
           <div>
-            <h3 data-ru="Предсказуемый порядок выполнения">Predictable execution order</h3>
+            <h3 data-ru="Предсказуемость">Predictability</h3>
             <p data-ru="Диспетчер вызывает готовые автоматы по возрастанию ID, каждый не более одного раза за проход.">The dispatcher calls ready state machines in ascending ID order, each at most once per pass.</p>
           </div>
           <div>
-            <h3 data-ru="Упрощённая синхронизация">Simpler synchronization</h3>
+            <h3 data-ru="Простая синхронизация">Simple synchronization</h3>
             <p data-ru="Автоматы выполняются последовательно и не прерывают друг друга.">State machines run sequentially and never preempt one another.</p>
           </div>
           <div>
-            <h3 data-ru="Единый стек">One shared stack</h3>
+            <h3 data-ru="Общий стек">Shared stack</h3>
             <p data-ru="Для каждого нового автомата не требуется выделять отдельный стек.">Adding a state machine requires no separate stack.</p>
           </div>
           <div>
@@ -350,7 +350,7 @@
             <p data-ru="Число слотов для автоматов и таймеров задаётся при сборке.">You set the number of state machine and timer slots at build time.</p>
           </div>
           <div>
-            <h3 data-ru="Анализируемое время реакции">Response time analysis</h3>
+            <h3 data-ru="Расчёт времени реакции">Response time calculation</h3>
             <p data-ru="Порядок выполнения и длительность шагов позволяют рассчитывать временные характеристики приложения с учётом нагрузки прерываний и затрат ядра.">You can estimate application response times from the execution order and step durations, accounting for interrupt load and kernel overhead.</p>
           </div>
         </div>
