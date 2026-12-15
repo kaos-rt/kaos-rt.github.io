@@ -130,12 +130,12 @@
     #kaos-home .kaos-lead { max-width: 58ch; }
     #kaos-home .kaos-arch--wide { display: none; }
     #kaos-home .kaos-arch--compact { display: block; }
-  }
-  @container (max-width: 490px) {
     #kaos-home .kaos-header { flex-wrap: wrap; gap: 0 13px; padding-block: 8px; }
     #kaos-home .kaos-brand { order: 0; }
     #kaos-home .kaos-language { order: 1; }
     #kaos-home .kaos-nav { order: 2; flex-basis: 100%; min-height: 32px; gap: 19px; font-size: 13px; }
+  }
+  @container (max-width: 490px) {
     #kaos-home .kaos-glossary dl div { grid-template-columns: minmax(0, 1fr); }
     #kaos-home .kaos-benefits-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
     #kaos-home .kaos-benefits-grid > :last-child { grid-column: auto; }
@@ -155,6 +155,7 @@
       </a>
       <nav class="kaos-nav" aria-label="Navigation / Навигация">
         <a href="#kaos-examples" data-ru="Примеры">Examples</a>
+        <a href="api/" data-href-ru="api/?lang=ru">API</a>
         <a href="contract/" data-href-ru="contract/?lang=ru" data-ru="Контракт">Contract</a>
         <a href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
