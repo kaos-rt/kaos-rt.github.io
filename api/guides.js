@@ -240,6 +240,124 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
       ['https://github.com/kaos-rt/kaos-rt-demo-ch32v203c8/blob/main/User/fsm_port.h', 'CH32V203 · SysTick ↗', 'CH32V203 · SysTick ↗'],
       [['https://github.com/kaos-rt/kaos-rt/blob/main/docs/PORTING.md', 'https://github.com/kaos-rt/kaos-rt/blob/main/docs/PORTING.ru.md'], 'Full porting guide ↗', 'Подробное руководство ↗']
     ]
+  },
+  {
+    id: 'timers',
+    title: ['Using timers', 'Работа с таймерами'],
+    heading: ['Which timer should I use?', 'Как выбрать таймер'],
+    summary: [
+      'A machine can start a timer and return control while other machines run. Before each pass through the machines, the dispatcher checks which timers are due and posts their events.',
+      'Автомат запускает таймер и возвращает управление. Пока он ждёт, другие автоматы продолжают работать. Перед каждым обходом диспетчер проверяет таймеры. Если срок наступил, он ставит событие нужному автомату.'
+    ],
+    keywords: 'periodic one-shot rearm delay interval drift offset polling sensors temperature pressure Sample timeout cancel одноразовый разовый периодический перезапуск сдвиг смещение накопление опоздание период задержка тайм-аут опрос датчиков температура давление отмена',
+    blocks: [
+      {checks: [
+        ['Use `add_timer()` for a single timeout, such as retrying a request after 100 ms without a reply.', '`add_timer()` — разовый таймер. Подходит для повтора запроса, если за 100 мс не пришёл ответ.'],
+        ['Use `add_periodical_timer()` for a regular schedule, such as polling a sensor every 100 ms.', '`add_periodical_timer()` — периодический таймер. Подходит для опроса датчика каждые 100 мс.'],
+        ['Use `add_periodical_timer_after()` to set the first delay separately, such as polling after 25 ms and every 100 ms thereafter.', '`add_periodical_timer_after()` — периодический таймер с отдельной начальной задержкой. Например, первый опрос через 25 мс, следующие — каждые 100 мс.']
+      ]},
+      {heading: ['What if the dispatcher is 20 ms late?', 'Что произойдёт, если диспетчер опоздает на 20 мс?']},
+      [
+        'Compare a 100 ms periodic timer with a 100 ms one-shot that the machine restarts on each event. Both start at 0 ms. The dispatcher first checks at 120 ms, then every millisecond. The machine handles each event in the same tick.',
+        'Сравним два варианта опроса каждые 100 мс. В первом случае автомат запускает периодический таймер один раз. Во втором — перезапускает разовый таймер при каждом срабатывании. Диспетчер впервые проверяет таймеры через 120 мс, затем каждую миллисекунду. Автомат обрабатывает событие в том же тике.'
+      ],
+      {diagram: () => timerTimeline({
+        id: 'restart',
+        title: ['Event times after a late check', 'Время постановки событий при поздней проверке'],
+        ticks: [0, 100, 200, 300, 400],
+        firstDue: 100,
+        rows: [
+          {name: ['Periodic timer', 'Периодический таймер'], times: [120, 200, 300]},
+          {name: ['Rearmed one-shot', 'Разовый с перезапуском'], times: [120, 220, 320]}
+        ],
+        caption: [
+          'The open circle marks the first deadline. Filled marks show when the dispatcher posts the first three events.',
+          'Пустой кружок отмечает первый срок. Закрашенные метки показывают, когда диспетчер ставит первые три события.'
+        ]
+      })},
+      [
+        'The periodic timer keeps its next deadline at 200 ms, just 80 ms after the first event. Use it when the sampling schedule matters.',
+        'У периодического таймера следующий срок остаётся на отметке 200 мс. После первого события до него всего 80 мс. Такой таймер подходит для опроса по расписанию.'
+      ],
+      [
+        'A new `add_timer()` call at 120 ms starts a fresh 100 ms delay. The next deadline is 220 ms. The 20 ms shift persists and further delays add up. Use this pattern when you need a pause after an operation finishes.',
+        'Новый вызов `add_timer()` на отметке 120 мс отсчитывает 100 мс заново. Следующий срок наступит на отметке 220 мс. Сдвиг на 20 мс сохранится, а новые опоздания будут накапливаться. Так удобно выдерживать паузу после завершения операции.'
+      ],
+      {note: [
+        'If the first check comes at 350 ms, the periodic timer posts the event once for all three missed deadlines. The next deadline is 400 ms.',
+        'Если первая проверка пройдёт только через 350 мс, диспетчер поставит событие периодического таймера один раз за все три пропущенных срока. Следующий срок — 400 мс.'
+      ]},
+      {heading: ['How the offset grows with each restart', 'Как накапливается сдвиг при перезапуске']},
+      [
+        'The dispatcher now runs on time. With a periodic timer, measurements start 100 ms apart. If the machine waits for each 20 ms measurement to finish before restarting a 100 ms one-shot, the interval between starts grows to 120 ms.',
+        'Теперь диспетчер работает без опозданий. С периодическим таймером измерения начинаются каждые 100 мс. Если автомат перезапускает разовый таймер после завершения измерения, к 20 мс работы датчика добавляются 100 мс ожидания. Между запусками проходит 120 мс.'
+      ],
+      {diagram: () => timerTimeline({
+        id: 'drift',
+        title: ['Measurement start times and cumulative offset', 'Начало измерений и накопленный сдвиг'],
+        ticks: [0, 100, 200, 300, 400, 500, 600],
+        showDrift: true,
+        rows: [
+          {name: ['Periodic timer', 'Периодический таймер'], times: [100, 200, 300, 400, 500]},
+          {name: ['Rearmed one-shot', 'Разовый с перезапуском'], times: [100, 220, 340, 460, 580]}
+        ],
+        caption: [
+          'The orange bars show the offset from the periodic schedule. By the fifth measurement, it has grown to 4 × 20 ms = 80 ms.',
+          'Оранжевые отрезки показывают сдвиг относительно расписания. К пятому измерению он достигает 4 × 20 мс = 80 мс.'
+        ]
+      })},
+      {heading: ['Polling two sensors', 'Опрос двух датчиков']},
+      [
+        'Each machine starts reading its sensor on `Sample`. Both sensors need a reading every 100 ms. Set `delay` to 25 ms for temperature and 75 ms for pressure to stagger their requests by 50 ms.',
+        'По событию `Sample` каждый автомат начинает чтение своего датчика. Оба датчика опрашиваются раз в 100 мс. Разные начальные задержки позволяют разнести запросы на 50 мс.'
+      ],
+      {diagram: () => timerTimeline({
+        id: 'poll',
+        title: ['Scheduled sensor polls', 'Расписание опроса датчиков'],
+        ticks: [0, 100, 200, 300],
+        rows: [
+          {name: ['Temperature', 'Температура'], times: [25, 125, 225]},
+          {name: ['Pressure', 'Давление'], times: [75, 175, 275]}
+        ],
+        caption: [
+          'The schedule assumes both timers start on the same 1 ms tick. Each call reads the clock separately. If the first check is at 80 ms, both machines receive their events in the same pass.',
+          'На шкале оба таймера стартуют в одном тике (1 мс). Каждый вызов читает часы отдельно. Если первая проверка пройдёт через 80 мс, оба автомата получат событие в одном проходе.'
+        ]
+      })},
+      [
+        'Register both machines with `set_fsm()`. The example needs two free timer slots (`FSM_TIMER_COUNT`). If either timer fails to start, the code cancels the other one.',
+        'Зарегистрируйте оба автомата через `set_fsm()`. Для примера нужны два свободных слота таймеров (`FSM_TIMER_COUNT`). Если один таймер создать не удалось, код отменяет второй.'
+      ],
+      {code: `const fsm_duration_t period = fsm_duration_from_ms(100U);
+const fsm_events_t sample = to_events_set(Sample);
+
+const fsm_timer_id_t temp = add_periodical_timer_after(
+    FSM_Temperature, fsm_duration_from_ms(25U), period, sample);
+const fsm_timer_id_t pressure = add_periodical_timer_after(
+    FSM_Pressure, fsm_duration_from_ms(75U), period, sample);
+
+if ((fsm_timer_is_valid(temp) == 0U)
+    || (fsm_timer_is_valid(pressure) == 0U))
+{
+    (void)remove_timer(temp);
+    (void)remove_timer(pressure);
+    on_timer_error();
+}`},
+      {heading: ['Cancelling a timer', 'Как отменить таймер']},
+      [
+        'Keep the handle returned at creation and pass it to `remove_timer()` to stop future events. A one-shot frees its slot when the dispatcher posts the event. A periodic timer keeps the same handle across periods.',
+        'Сохраните дескриптор, полученный при запуске, и передайте его в `remove_timer()` для отмены. Слот разового таймера освобождается при постановке события. Периодический таймер сохраняет свой дескриптор после каждого срабатывания.'
+      ],
+      [
+        'Cancelling a timer leaves any event already posted to the machine pending. For example, if a reply and its timeout arrive in the same pass, the machine needs to decide which to handle first.',
+        'Отмена таймера не снимает уже поставленное событие. Например, если в одном проходе пришли и ответ, и тайм-аут, автомату нужно решить, какое событие обработать первым.'
+      ]
+    ],
+    links: [
+      ['#fsm_duration_from_ms', 'Milliseconds to ticks →', 'Перевод миллисекунд в тики →'],
+      ['#remove_timers', 'Cancel all timers for a machine →', 'Отмена всех таймеров автомата →'],
+      [['../contract/#kaos-srs-005', '../contract/?lang=ru#kaos-srs-005'], 'Timer contract →', 'Контракт таймеров →']
+    ]
   }
 ];
 
@@ -294,5 +412,59 @@ function blinkDiagram() {
       <line class="transition" x1="52%" x2="52%" y1="98" y2="174" stroke-dasharray="4 4"/>
       <text class="event" x="52%" dx="12" y="155" text-anchor="start">ButtonPressed</text>
     </svg>
+  </figure>`;
+}
+
+// Keep time proportional to width and text at a readable size on narrow screens.
+function timerTimeline({id, title, ticks, rows, caption, firstDue, showDrift}) {
+  const ms = text('ms', 'мс');
+  const end = ticks[ticks.length - 1];
+  const x = time => (8 + 84 * time / end) + '%';
+  const description = rows.map(row => local(row.name) + ' — ' + row.times.join(', ') + ' ' + ms + '.');
+  const lane = ({name, times}, index) => {
+    const [first, second] = times;
+    const color = index === 0 ? 'var(--accent)' : 'var(--type)';
+    const marker = index === 0 ? 'circle' : 'diamond';
+    let annotation;
+    if (firstDue !== undefined) {
+      annotation = `<circle cx="${x(firstDue)}" cy="37" r="4" stroke="var(--muted)" fill="var(--bg)"/>
+        <line x1="${x(first)}" x2="${x(second)}" y1="37" y2="37" stroke="${color}"/>
+        <text x="${x((first + second) / 2)}" y="27">${second - first} ${ms}</text>`;
+    } else if (showDrift) {
+      annotation = times.map((time, i) => {
+        const planned = rows[0].times[i];
+        if (time === planned) return '';
+        return `<line x1="${x(planned)}" x2="${x(time)}" y1="37" y2="37" stroke="var(--orange)" stroke-width="3"/>
+          <text x="${x((planned + time) / 2)}" y="27" fill="var(--orange)">+${time - planned} ${ms}</text>`;
+      }).join('');
+    } else {
+      annotation = `<text x="92%" y="0" text-anchor="end">delay = ${first} ${ms}</text>`;
+    }
+    return `<g transform="translate(0 ${19 + 91 * index})" fill="${color}">
+      <text x="8%" y="0" text-anchor="start" class="lane-name">${local(name)}</text>
+      <line x1="8%" x2="92%" y1="37" y2="37" stroke="var(--line)"/>
+      ${annotation}
+      ${times.map(time => `
+        <use href="#${id}-${marker}" x="${x(time)}" y="37"/>
+        <text x="${x(time)}" y="59" font-weight="650">${time}</text>`).join('')}
+    </g>`;
+  };
+  return `<figure class="timer-timeline">
+    <svg role="img" aria-labelledby="${id}-title" aria-describedby="${id}-desc">
+      <title id="${id}-title">${local(title)}</title>
+      <desc id="${id}-desc">${description.join(' ')}</desc>
+      <defs>
+        <circle id="${id}-circle" r="5"/>
+        <path id="${id}-diamond" d="M0 -6L6 0L0 6L-6 0Z"/>
+      </defs>
+      ${ticks.map(time => `
+        <g stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4">
+          <line x1="${x(time)}" x2="${x(time)}" y1="47" y2="86"/>
+          <line x1="${x(time)}" x2="${x(time)}" y1="138" y2="177"/>
+        </g>
+        <text x="${x(time)}" y="194">${time}${showDrift && time !== end ? '' : ' ' + ms}</text>`).join('')}
+      ${rows.map(lane).join('')}
+    </svg>
+    <figcaption>${local(caption)}</figcaption>
   </figure>`;
 }

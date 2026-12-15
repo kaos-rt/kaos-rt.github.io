@@ -486,8 +486,8 @@ const reference = [
       ["`FSM_TIMER_INVALID_ID`", "An argument was invalid, the recipient was unregistered, the initial delay exceeded its limit, or no slot was available.", "Ошибка в аргументах, автомат не зарегистрирован, превышен предел начальной задержки или нет доступного слота."]
     ],
     "note": [
-      "Stagger first deadlines to spread the load. With 1 ms ticks, the deadlines below fall 25, 125 and 225 ms after the start tick. A late pass posts the mask once and keeps the original schedule. Each call samples the clock separately.",
-      "Сдвиг первого срока помогает распределить нагрузку. При тике 1 мс в примере ниже сроки наступают через 25, 125 и 225 мс от начального тика. При опоздании диспетчер ставит маску один раз и сохраняет расписание. Каждый вызов читает часы отдельно."
+      "Each call reads the clock separately. If the dispatcher misses several deadlines, it posts the mask once per overdue timer and keeps the original schedule.",
+      "Каждый вызов читает часы отдельно. Если диспетчер пропустил несколько периодов, он ставит маску событий один раз и сохраняет исходное расписание таймера."
     ],
     "example": "const fsm_duration_t delay = fsm_duration_from_ms(25U);\nconst fsm_duration_t period = fsm_duration_from_ms(100U);\n\nfsm_timer_id_t timer = add_periodical_timer_after(\n    FSM_Sensor, delay, period, to_events_set(Sample));\n\nif (fsm_timer_is_valid(timer) == 0U)\n{\n    on_timer_error();\n}",
     "see": ["add_periodical_timer", "fsm_duration_from_ms", "fsm_timer_is_valid", "remove_timer", "FSM_TIMER_COUNT", "fsm_timer_id_t"],

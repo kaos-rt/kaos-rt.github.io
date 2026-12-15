@@ -179,6 +179,7 @@ function renderEntry(item) {
     item.signature || instance ? text('Example', 'Пример') : text('Declaration', 'Объявление');
   const hint = exampleHint(item);
   const links = item.see.map(other => `<li><a href="#${other}"><code>${label(byId.get(other))}</code></a></li>`);
+  if (group === 'timers') links.unshift(`<li><a href="#timers">${label(byId.get('timers'))} →</a></li>`);
   article.innerHTML = `
     <div class="meta">
       <span>${groups[group]}</span>
