@@ -71,7 +71,7 @@ article:focus { outline: none; }
 .meta { justify-content: space-between; gap: 6px; color: var(--muted); font-size: 14px; }
 .meta a { font: 13px var(--mono); }
 .title { gap: 10px; margin: 9px 0 8px; }
-h2 { font: 700 clamp(24px, 2.85vw, 35px)/1.22 var(--mono); letter-spacing: -.045em; color: var(--ink); }
+h2 { font: 700 clamp(21px, 2.15vw, 26px)/1.22 var(--mono); letter-spacing: -.045em; color: var(--ink); }
 .title .tool { flex: 0 0 32px; }
 .lead { font-size: 17px; line-height: 1.5; }
 .tags { margin-top: 14px; flex-wrap: wrap; gap: 7px; }
@@ -128,7 +128,7 @@ dd > code, p > code { color: var(--ink); }
   .site { order: 2; flex-basis: 100%; font-size: 13px; gap: 18px; padding-top: 8px; }
   .languages { border-left: 0; }
   dl > div { grid-template-columns: 1fr; gap: 3px; }
-  h2 { font-size: clamp(17px, 5vw, 24px); }
+  h2 { font-size: clamp(17px, 4.7vw, 21px); }
   pre { font-size: 13px; padding: 13px 38px 13px 12px; white-space: pre-wrap; }
   .code .tool { top: 4px; right: 3px; }
 }
