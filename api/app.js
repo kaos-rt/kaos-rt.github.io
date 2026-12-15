@@ -22,7 +22,8 @@ const modules = {
   queue: 'modules/buffers/fsm_queue.h',
   division: 'udiv.h'
 };
-const byId = new Map(reference.map(item => [item.id, item]));
+const topics = [...guides, ...reference];
+const byId = new Map(topics.map(item => [item.id, item]));
 const query = document.querySelector('#query');
 const clear = document.querySelector('#clear');
 const aside = document.querySelector('aside');
@@ -31,25 +32,27 @@ const catalog = document.querySelector('#catalog');
 const article = document.querySelector('#entry');
 const feedback = document.querySelector('#feedback');
 const mobile = matchMedia('(max-width: 790px)');
-const defaultId = 'append_event';
+const defaultId = 'first-steps';
 const icon = name => `<svg aria-hidden="true"><use href="#${name}-icon"/></svg>`;
-const label = item => item.id + (item.signature ? '()' : '');
+const label = item => item.title ? local(item.title) : item.id + (item.signature ? '()' : '');
 const contract = document.querySelector('#contract');
 
 document.documentElement.lang = lang;
-document.querySelector('#title').textContent = text('API reference', 'Справочник API');
+const docsTitle = text('Documentation', 'Документация');
+document.querySelector('#title').textContent = docsTitle;
+document.querySelector('#home-docs').textContent = docsTitle;
 document.querySelector('#toggle span').textContent = text('Contents', 'Разделы');
-query.placeholder = text('Search API', 'Поиск по API');
+query.placeholder = text('Search docs', 'Поиск по документации');
 query.setAttribute('aria-label', query.placeholder);
 clear.setAttribute('aria-label', text('Clear search', 'Очистить поиск'));
 document.querySelector(`[hreflang="${lang}"]`).setAttribute('aria-current', 'true');
 if (ru) {
-  document.querySelector('meta[name=description]').content = 'Справочник по API КАОС. Функции, правила вызова из IRQ, коды возврата и примеры для автоматов, событий, таймеров и буферов.';
+  document.querySelector('meta[name=description]').content = 'Документация КАОС. Первый автомат для STM32F407 со светодиодом и кнопкой, перенос ядра на другой микроконтроллер и справочник по API.';
   document.querySelector('.brand').href = '../?lang=ru';
   document.querySelector('.site').setAttribute('aria-label', 'Навигация');
   document.querySelector('#examples').href = '../?lang=ru#kaos-examples';
   document.querySelector('#examples').textContent = 'Примеры';
-  document.querySelector('#home-api').href = '?lang=ru';
+  document.querySelector('#home-docs').href = '?lang=ru';
   contract.href = '../contract/?lang=ru';
   contract.textContent = 'Контракт';
 }
@@ -84,11 +87,17 @@ function tool(action, title) {
   return `<button class="tool" type="button" data-copy="${action}" aria-label="${title}" title="${title}">${icon(action)}</button>`;
 }
 
-function snippet(source, signature = false) {
+function snippet(source, format = 'c') {
+  const signature = format === 'signature';
   const title = signature ? text('Copy signature', 'Скопировать сигнатуру') : text('Copy code', 'Скопировать код');
-  // Keep a parameter and its type together when the prototype wraps.
-  const code = signature ? source.match(/^[^(]+\(|[^,]+, |[^,]+$/g).map(part =>
-    `<span class="part">${highlight(part)}</span>`).join('') : highlight(source);
+  let code;
+  if (signature) {
+    // Keep a parameter and its type together when the prototype wraps.
+    code = source.match(/^[^(]+\(|[^,]+, |[^,]+$/g).map(part =>
+      `<span class="part">${highlight(part)}</span>`).join('');
+  } else {
+    code = format === 'shell' ? escapeHtml(source) : highlight(source);
+  }
   return `<div class="code"><pre class="${signature ? 'signature' : ''}"><code>${code}</code></pre>${tool('copy', title)}</div>`;
 }
 
@@ -117,7 +126,7 @@ function functionDetails(item) {
       <span class="tag context">${local(item.context)}</span>
       <span class="tag cost" title="${text('Algorithmic complexity', 'Алгоритмическая сложность')}">${item.cost}</span>
     </div>
-    ${snippet(item.signature, true)}
+    ${snippet(item.signature, 'signature')}
     <p class="interrupt">${inline(local(item.irq), item.id)}</p>
     ${info ? `<p class="info">${info}</p>` : ''}
     ${definitions(text('Parameters', 'Параметры'), params, item.id)}
@@ -134,6 +143,34 @@ function exampleHint(item) {
   return '';
 }
 
+function renderGuide(item) {
+  const paragraph = pair => inline(local(pair), item.id);
+  const content = item.blocks.map(block => {
+    if (block.diagram) return block.diagram();
+    if (block.heading) return `<h3>${local(block.heading)}</h3>`;
+    if (block.details) return `<details><summary>${local(block.details)}${icon('chevron')}</summary>
+      <p>${paragraph(block.body)}</p>${snippet(block.code)}</details>`;
+    if (block.code) return snippet(block.code);
+    if (block.shell) return snippet(block.shell, 'shell');
+    if (block.checks) return '<ul>' + block.checks.map(pair => `<li>${paragraph(pair)}</li>`).join('') + '</ul>';
+    if (block.note) return `<p class="note">${paragraph(block.note)}</p>`;
+    return `<p>${paragraph(block)}</p>`;
+  });
+  const links = item.links.map(([url, en, russian]) => {
+    const href = Array.isArray(url) ? local(url) : url;
+    const external = href.startsWith('https:') ? ' target="_blank" rel="noopener"' : '';
+    return `<li><a href="${href}"${external}>${text(en, russian)}</a></li>`;
+  });
+  article.innerHTML = `<div class="guide">
+    <div class="meta">${label(item)}</div>
+    <div class="title"><h2 id="name">${local(item.heading)}</h2>${tool('link', text('Copy link', 'Скопировать ссылку'))}</div>
+    <p class="lead">${paragraph(item.summary)}</p>
+    ${content.join('')}
+    <h3>${text('See also', 'См. также')}</h3>
+    <ul class="see">${links.join('')}</ul>
+  </div>`;
+}
+
 function renderEntry(item) {
   const {id, group} = item;
   const instance = id === 'fsm_id_t' || id === 'fsm_event_t';
@@ -142,7 +179,6 @@ function renderEntry(item) {
     item.signature || instance ? text('Example', 'Пример') : text('Declaration', 'Объявление');
   const hint = exampleHint(item);
   const links = item.see.map(other => `<li><a href="#${other}"><code>${label(byId.get(other))}</code></a></li>`);
-  document.title = `${label(item)} — ${document.querySelector('#title').textContent} — KAOS-RT`;
   article.innerHTML = `
     <div class="meta">
       <span>${groups[group]}</span>
@@ -170,7 +206,11 @@ function normalize(value) {
 }
 
 // Index symbolic values too, so a caller can look up an error from the debugger.
-const searchIndex = new Map(reference.map(item => {
+const searchIndex = new Map(topics.map(item => {
+  if (item.title) {
+    const terms = [item.id, label(item), local(item.heading), local(item.summary), item.keywords];
+    return [item.id, normalize(terms.join(' '))];
+  }
   const fields = [item.signature, item.example, local(item.note), ...(item.returns || []).map(row => row[0])];
   const symbols = fields.join(' ').match(/\bFSM_[A-Z0-9_]+\b/g) || [];
   const terms = [item.id, groups[item.group], local(item.summary), ...symbols];
@@ -181,26 +221,20 @@ function renderCatalog() {
   const filter = normalize(query.value);
   const words = filter.split(/\s+/);
   const current = selected();
-  let html = '';
-  let divider = false;
+  const matches = item => !filter || words.every(word => searchIndex.get(item.id).includes(word));
+  const link = item => `<a href="#${item.id}" ${item === current ? 'aria-current="page"' : ''}>${label(item)}</a>`;
+  let html = guides.filter(matches).map(link).join('');
+  let section;
   for (const [group, title] of Object.entries(groups)) {
-    const items = reference.filter(item => {
-      if (item.group !== group) return false;
-      if (!filter) return true;
-      const haystack = searchIndex.get(item.id);
-      return words.every(word => haystack.includes(word));
-    });
+    const items = reference.filter(item => item.group === group && matches(item));
     if (!items.length) continue;
-    if (modules[group] && !divider) {
-      html += `<p class="divider">${text('Modules', 'Модули')}</p>`;
-      divider = true;
+    const heading = modules[group] ? text('Modules', 'Модули') : text('API reference', 'Справочник API');
+    if (section !== heading) {
+      html += `<p class="divider">${heading}</p>`;
+      section = heading;
     }
     const open = filter || current?.group === group;
-    html += `<details ${open ? 'open' : ''}><summary>${title}${icon('chevron')}</summary>`;
-    for (const item of items) {
-      html += `<a href="#${item.id}" ${item === current ? 'aria-current="page"' : ''}>${label(item)}</a>`;
-    }
-    html += '</details>';
+    html += `<details ${open ? 'open' : ''}><summary>${title}${icon('chevron')}</summary>${items.map(link).join('')}</details>`;
   }
   catalog.innerHTML = html || `<p class="empty">${text('No matches. Try “timer” or “event”.', 'Ничего не найдено. Попробуйте «таймер» или «event».')}</p>`;
   clear.hidden = !query.value;
@@ -244,9 +278,11 @@ function navigate(focus) {
   query.value = '';
   renderCatalog();
   if (current) {
-    renderEntry(current);
+    document.title = `${current.heading ? local(current.heading) : label(current)} — ${docsTitle} — KAOS-RT`;
+    if (current.title) renderGuide(current);
+    else renderEntry(current);
   } else {
-    document.title = 'API — KAOS-RT';
+    document.title = `${docsTitle} — KAOS-RT`;
     article.innerHTML = `<h2 id="name">${text('Entry not found', 'Статья не найдена')}</h2>
       <p class="note">${text('Search by name or start with', 'Воспользуйтесь поиском или начните с')} <a href="#append_event">append_event()</a>.</p>`;
   }
@@ -294,7 +330,7 @@ document.addEventListener('keydown', event => {
       || items.find(link => normalize(link.textContent).includes(filter)) || items[0];
     if (match && event.key === 'Enter') match.click();
     else if (match) {
-      match.closest('details').open = true;
+      match.closest('details')?.setAttribute('open', '');
       match.focus();
     }
   }

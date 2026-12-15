@@ -62,6 +62,7 @@ details[open] summary svg { transform: none; }
 summary:hover, details:has([aria-current]) summary { color: var(--accent); }
 details[open] { margin-bottom: 6px; }
 #catalog a { display: block; padding: 7px 7px 7px 12px; color: var(--muted); font: 13px/1.45 var(--mono); border-left: 2px solid transparent; overflow-wrap: anywhere; }
+#catalog > a { font: inherit; font-size: 15px; font-weight: 620; color: var(--ink); }
 #catalog a:hover, #catalog a:focus-visible { color: var(--ink); background: var(--code); text-decoration: none; }
 #catalog a[aria-current] { color: var(--accent); font-weight: 600; border-color: var(--accent); background: var(--soft); border-radius: 0 4px 4px 0; }
 #catalog .divider { font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding-top: 17px; margin: 12px 0 4px; border-top: 1px solid var(--line); }
@@ -107,6 +108,27 @@ dd > code, p > code { color: var(--ink); }
 .see { display: flex; gap: 7px 19px; flex-wrap: wrap; list-style: none; padding: 0; font-size: 15px; }
 .see a { display: inline-block; }
 .source { margin-top: 20px; font-size: 14px; }
+.guide { font-size: 15px; }
+.guide h2 { font-family: inherit; font-size: clamp(21px, 2.8vw, 26px); }
+.guide h3 { font-size: 17px; }
+.guide .lead { font-size: 16px; }
+.guide .note { font-size: 14px; }
+.guide p + p, .guide .code + p, .guide details + p { margin-top: 12px; }
+.guide details { margin: 18px 0; border-block: 1px solid var(--line); }
+.guide summary { padding-block: 13px; color: var(--accent); font-size: inherit; }
+.guide details[open] { padding-bottom: 16px; }
+.guide h3 + details { margin-top: 10px; }
+.guide .code { margin-top: 12px; }
+.guide pre { font-size: 13px; white-space: pre-wrap; }
+.guide ul:not(.see) { padding-left: 1.25em; margin-top: 12px; }
+.guide ul:not(.see) li + li { margin-top: 7px; }
+.blink-graph { margin: 18px 0; container-type: inline-size; }
+.blink-graph svg { display: block; width: 100%; height: 302px; stroke: none; fill: var(--muted); font: clamp(11px, 3.4cqi, 13px) var(--mono); text-anchor: middle; }
+.blink-graph .machine, .blink-graph .name { fill: var(--ink); font-weight: 700; font-size: 1.1em; }
+.blink-graph .machine { text-anchor: start; }
+.blink-graph .timer { text-anchor: end; fill: var(--type); }
+.blink-graph .transition { stroke: var(--accent); marker-end: url(#blink-arrow); }
+.blink-graph .event { fill: var(--accent); font-weight: 650; }
 @media (max-width: 790px) {
   main { display: block; }
   aside { height: auto; padding: 13px 0; border-right: 0; border-bottom: 1px solid var(--line); background: var(--bg); z-index: 2; }
@@ -121,15 +143,19 @@ dd > code, p > code { color: var(--ink); }
   #catalog a { padding-block: 10px; }
   article { padding-block: 21px 40px; }
   .lead { font-size: 16px; }
+  .guide .lead { font-size: 15px; }
   h3 { margin-top: 22px; }
 }
-@media (max-width: 610px) {
+@media (max-width: 710px) {
   header { flex-wrap: wrap; gap: 0 14px; padding-block: 9px; }
-  .site { order: 2; flex-basis: 100%; font-size: 13px; gap: 18px; padding-top: 8px; }
+  .site { order: 2; flex-basis: 100%; flex-wrap: wrap; font-size: 13px; gap: 6px clamp(10px, 3vw, 18px); padding-top: 8px; }
   .languages { border-left: 0; }
+}
+@media (max-width: 610px) {
   dl > div { grid-template-columns: 1fr; gap: 3px; }
   h2 { font-size: clamp(17px, 4.7vw, 21px); }
   pre { font-size: 13px; padding: 13px 38px 13px 12px; white-space: pre-wrap; }
+  .guide pre { font-size: 12px; }
   .code .tool { top: 4px; right: 3px; }
 }
 @media (max-height: 450px) { aside { position: static; height: auto; } }

@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>API reference — KAOS-RT</title>
-  <meta name="description" content="KAOS-RT C API reference. Find functions, interrupt rules, return values and examples for state machines, events, timers and buffers.">
+  <title>Documentation — KAOS-RT</title>
+  <meta name="description" content="KAOS-RT documentation. Build a first state machine with an LED and a button on STM32F407, port the kernel to your MCU and explore the C API.">
   <link rel="stylesheet" href="style.css">
   <script defer src="reference.js"></script>
+  <script defer src="guides.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -26,7 +27,7 @@
     </a>
     <nav class="site" aria-label="Navigation">
       <a id="examples" href="../#kaos-examples">Examples</a>
-      <a id="home-api" href="./" aria-current="page">API</a>
+      <a id="home-docs" href="./" aria-current="page">Documentation</a>
       <a id="contract" href="../contract/">Contract</a>
       <a href="https://github.com/kaos-rt/kaos-rt" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
@@ -38,14 +39,14 @@
   <main>
     <aside aria-labelledby="title">
       <div class="heading">
-        <h1 id="title">API reference</h1>
+        <h1 id="title">Documentation</h1>
         <button type="button" id="toggle" aria-controls="catalog" aria-expanded="false">
           <svg aria-hidden="true"><use href="#list-icon"/></svg><span>Contents</span>
         </button>
       </div>
       <div class="search" role="search">
         <svg aria-hidden="true"><use href="#search-icon"/></svg>
-        <input type="search" id="query" placeholder="Search API" aria-label="Search API" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="catalog" aria-keyshortcuts="/">
+        <input type="search" id="query" placeholder="Search docs" aria-label="Search docs" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="catalog" aria-keyshortcuts="/">
         <kbd>/</kbd>
         <button type="button" id="clear" hidden><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
       </div>
@@ -53,6 +54,8 @@
     </aside>
     <article id="entry" aria-labelledby="name" tabindex="-1">
       <noscript>
+        <p><a href="https://github.com/kaos-rt/kaos-rt-demo-stm32f407">STM32F407 ↗</a></p>
+        <p><a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/PORTING.md">Porting</a> · <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/PORTING.ru.md">Портирование</a></p>
         <p><a href="https://github.com/kaos-rt/kaos-rt/blob/main/fsm.h">C API · fsm.h ↗</a></p>
         <p><a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.md">Contract</a> · <a href="https://github.com/kaos-rt/kaos-rt/blob/main/docs/KAOS-RT-CONTRACT.ru.md">Контракт</a></p>
       </noscript>
