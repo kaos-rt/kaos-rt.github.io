@@ -66,7 +66,7 @@ function inline(value, current) {
   return escapeHtml(value).replace(/\`([^\`]+)\`/g, (_, name) => {
     const id = name.replace(/\(\)$/, '');
     const code = '<code>' + name + '</code>';
-    return id !== current && byId.has(id) ? `<a href="#${id}">${code}</a>` : code;
+    return id !== current && byId.get(id)?.group ? `<a href="#${id}">${code}</a>` : code;
   });
 }
 
@@ -179,7 +179,8 @@ function renderEntry(item) {
     item.signature || instance ? text('Example', 'Пример') : text('Declaration', 'Объявление');
   const hint = exampleHint(item);
   const links = item.see.map(other => `<li><a href="#${other}"><code>${label(byId.get(other))}</code></a></li>`);
-  if (group === 'timers') links.unshift(`<li><a href="#timers">${label(byId.get('timers'))} →</a></li>`);
+  const guide = guides.find(entry => entry.id === (item.guide || group));
+  if (guide) links.unshift(`<li><a href="#${guide.id}">${label(guide)} →</a></li>`);
   article.innerHTML = `
     <div class="meta">
       <span>${groups[group]}</span>
