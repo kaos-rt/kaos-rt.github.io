@@ -110,6 +110,9 @@ function definitions(title, rows, current) {
 }
 
 function costNote(item) {
+  if (item.id === 'add_periodical_timers') return text(
+    'K is the number of timers to start and T is the size of the pool. Allocation continues from the last slot found.',
+    'K — число таймеров в группе, T — число слотов в пуле. Поиск каждого следующего слота продолжается с места предыдущего выделения.');
   if (item.cost.includes('N')) {
     const limits = text('N counts state machine slots and T counts timer slots.', 'N — число слотов автоматов, T — число слотов таймеров.');
     return item.id === 'start_fsm' ? limits : limits + text(' Worst case per pass, excluding application code.', ' Худший случай за проход без кода приложения.');
@@ -138,6 +141,7 @@ function exampleHint(item) {
   if (!item.signature || item.id.endsWith('_init')) return '';
   if (item.group === 'ring') return text('Assumes an initialized byte buffer `ring`.', 'В примере `ring` — уже инициализированный буфер.');
   if (item.group === 'queue') return text('Assumes a queue `queue` of `uint32_t` values.', 'В примере `queue` — очередь значений типа `uint32_t`.');
+  if (item.id === 'add_periodical_timers') return text('Register both machines first. Define `Sample` in `fsm_instance.h` and include `<stddef.h>` for `NULL`.', 'Заранее зарегистрируйте оба автомата. Задайте `Sample` в `fsm_instance.h` и подключите `<stddef.h>` для `NULL`.');
   if (item.example.includes('FSM_Sensor')) return text('The application defines `FSM_Sensor` in `fsm_instance.h`.', 'Идентификатор `FSM_Sensor` задаётся в `fsm_instance.h` приложения.');
   if (item.example.includes('FSM_Uart')) return text('Define `FSM_Uart` and `TxComplete` in `fsm_instance.h`.', 'Имена `FSM_Uart` и `TxComplete` задаются в `fsm_instance.h`.');
   return '';
@@ -193,6 +197,10 @@ function renderEntry(item) {
     <h3>${heading}</h3>
     ${hint ? `<p class="example-hint">${inline(hint, id)}</p>` : ''}
     ${snippet(item.example)}
+    ${item.fields ? definitions(text('Fields', 'Поля'), item.fields, id) : ''}
+    ${item.initializer ? `<h3>${text('Timer initializer in C17', 'Как задать таймер в C17')}</h3>
+      ${snippet(item.initializer)}
+      <p class="note">${inline(local(item.explanation), id)}</p>` : ''}
     <h3>${text('See also', 'См. также')}</h3>
     <ul class="see">${links.join('')}</ul>
     ${item.srs ? `<p class="source"><a href="${contract.href}#kaos-srs-${item.srs}">${contract.textContent} · KAOS-SRS-${item.srs} →</a></p>` : ''}`;
@@ -215,7 +223,8 @@ const searchIndex = new Map(topics.map(item => {
   }
   const fields = [item.signature, item.example, local(item.note), ...(item.returns || []).map(row => row[0])];
   const symbols = fields.join(' ').match(/\bFSM_[A-Z0-9_]+\b/g) || [];
-  const terms = [item.id, groups[item.group], local(item.summary), ...symbols];
+  const members = (item.fields || []).map(([field]) => field);
+  const terms = [item.id, groups[item.group], local(item.summary), ...members, ...symbols];
   return [item.id, normalize(terms.join(' '))];
 }));
 

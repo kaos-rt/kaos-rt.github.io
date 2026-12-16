@@ -249,12 +249,13 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
       'A machine can start a timer and return control while other machines run. Before each pass through the machines, the dispatcher checks which timers are due and posts their events.',
       'Автомат запускает таймер и возвращает управление. Пока он ждёт, другие автоматы продолжают работать. Перед каждым обходом диспетчер проверяет таймеры. Если срок наступил, он ставит событие нужному автомату.'
     ],
-    keywords: 'periodic one-shot rearm delay interval drift offset polling sensors temperature pressure Sample timeout cancel одноразовый разовый периодический перезапуск сдвиг смещение накопление опоздание период задержка тайм-аут опрос датчиков температура давление отмена',
+    keywords: 'add_periodical_timers fsm_periodical_timer_t group common start phase общий отсчёт групповой запуск разные периоды интервалы CAN FRAM periodic one-shot rearm delay interval drift offset polling sensors temperature pressure Sample timeout cancel одноразовый разовый периодический перезапуск сдвиг смещение накопление опоздание период задержка тайм-аут опрос датчиков температура давление отмена',
     blocks: [
       {checks: [
         ['Use `add_timer()` for a single timeout, such as retrying a request after 100 ms without a reply.', '`add_timer()` — разовый таймер. Подходит для повтора запроса, если за 100 мс не пришёл ответ.'],
         ['Use `add_periodical_timer()` for a regular schedule, such as polling a sensor every 100 ms.', '`add_periodical_timer()` — периодический таймер. Подходит для опроса датчика каждые 100 мс.'],
-        ['Use `add_periodical_timer_after()` to set the first delay separately, such as polling after 25 ms and every 100 ms thereafter.', '`add_periodical_timer_after()` — периодический таймер с отдельной начальной задержкой. Например, первый опрос через 25 мс, следующие — каждые 100 мс.']
+        ['Use `add_periodical_timer_after()` to set the first delay separately, such as polling after 25 ms and every 100 ms thereafter.', '`add_periodical_timer_after()` — периодический таймер с отдельной начальной задержкой. Например, первый опрос через 25 мс, следующие — каждые 100 мс.'],
+        ['Use `add_periodical_timers()` to start several timers from the same clock reading, even if their periods differ.', '`add_periodical_timers()` — групповой запуск. Все таймеры получают общую точку отсчёта, периоды могут различаться.']
       ]},
       {heading: ['What if the dispatcher is 20 ms late?', 'Что произойдёт, если диспетчер опоздает на 20 мс?']},
       [
@@ -306,47 +307,80 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
           'Оранжевые отрезки показывают сдвиг относительно расписания. К пятому измерению он достигает 4 × 20 мс = 80 мс.'
         ]
       })},
-      {heading: ['Polling two sensors', 'Опрос двух датчиков']},
+      {heading: ['Two sensors, one start time', 'Групповой запуск таймеров для двух датчиков']},
       [
-        'Each machine starts reading its sensor on `Sample`. Both sensors need a reading every 100 ms. Set `delay` to 25 ms for temperature and 75 ms for pressure to stagger their requests by 50 ms.',
-        'По событию `Sample` каждый автомат начинает чтение своего датчика. Оба датчика опрашиваются раз в 100 мс. Разные начальные задержки позволяют разнести запросы на 50 мс.'
+        'Both sensors need a reading every 100 ms. To leave 50 ms between requests, start the temperature timer with a delay of 25 ms and the pressure timer with a delay of 75 ms. Each machine starts a reading on `Sample`.',
+        'Оба датчика нужно опрашивать каждые 100 мс. Чтобы разнести запросы на 50 мс, назначим первый опрос температуры через 25 мс, а давления — через 75 мс. Каждый автомат начинает чтение по событию `Sample`.'
       ],
       {diagram: () => timerTimeline({
         id: 'poll',
-        title: ['Scheduled sensor polls', 'Расписание опроса датчиков'],
+        title: ['Sensor deadlines from a common start', 'Сроки опроса от общего старта'],
         ticks: [0, 100, 200, 300],
         rows: [
           {name: ['Temperature', 'Температура'], times: [25, 125, 225]},
           {name: ['Pressure', 'Давление'], times: [75, 175, 275]}
         ],
         caption: [
-          'The schedule assumes both timers start on the same 1 ms tick. Each call reads the clock separately. If the first check is at 80 ms, both machines receive their events in the same pass.',
-          'На шкале оба таймера стартуют в одном тике (1 мс). Каждый вызов читает часы отдельно. Если первая проверка пройдёт через 80 мс, оба автомата получат событие в одном проходе.'
+          'Zero marks the clock reading shared by both timers. Two separate timer calls would each read the clock.',
+          'Ноль на шкале — момент, когда ядро читает часы для обоих таймеров. При раздельном запуске у каждого был бы свой отсчёт.'
         ]
       })},
       [
-        'Register both machines with `set_fsm()`. The example needs two free timer slots (`FSM_TIMER_COUNT`). If either timer fails to start, the code cancels the other one.',
-        'Зарегистрируйте оба автомата через `set_fsm()`. Для примера нужны два свободных слота таймеров (`FSM_TIMER_COUNT`). Если один таймер создать не удалось, код отменяет второй.'
+        'Register both machines with `set_fsm()`. Each `fsm_periodical_timer_t` gives the first delay, period, recipient and event mask, in that order. This example needs two free slots and passes `NULL` because it never cancels the timers individually.',
+        'Сначала зарегистрируйте оба автомата через `set_fsm()`. В каждом элементе `fsm_periodical_timer_t` укажите по порядку начальную задержку, период, получателя и маску событий. Нужны два свободных слота. Отменять таймеры по отдельности здесь не планируем, поэтому передаём `NULL`.'
       ],
-      {code: `const fsm_duration_t period = fsm_duration_from_ms(100U);
-const fsm_events_t sample = to_events_set(Sample);
+      {code: reference.find(item => item.id === 'add_periodical_timers').example},
+      {note: [
+        'A return value of `1` means both timers started. If only one slot is free, the call returns `0` and starts neither timer. The application has nothing to roll back.',
+        'Результат `1` означает, что запустились оба таймера. Если свободен только один слот, функция вернёт `0`. Ни один таймер не запустится, отменять ничего не придётся.'
+      ]},
+      {heading: ['Six timers with different periods', 'Шесть таймеров с разными периодами']},
+      [
+        'A weather station processes data every 50 ms and writes to FRAM every 5 s. The first processing deadline is at 30 ms, so the second is at 30 + 50 = 80 ms. Scheduling the first write at 80 ms would put both events in the same dispatcher pass.',
+        'Метеостанция обрабатывает данные каждые 50 мс и записывает их во FRAM раз в 5 с. Первый срок обработки — 30 мс, второй — 30 + 50 = 80 мс. Если назначить первую запись на 80 мс, оба события попадут в один проход диспетчера.'
+      ],
+      {diagram: stationTimeline},
+      [
+        'With `FSM_TICK_FREQ_HZ` set to 1000, one tick is 1 ms. In the `FSM_FRAM` row, change only `delay` from 80 to 90. Keep `period` at 5000. Each write period spans exactly 100 processing periods, so the same 10 ms gap recurs at 5080 and 5090 ms and every 5 s thereafter.',
+        'При `FSM_TICK_FREQ_HZ` = 1000 Гц один тик равен 1 мс. В строке `FSM_FRAM` меняем только `delay` с 80 на 90. Период записи `period` оставляем равным 5000 тикам. Это ровно 100 периодов обработки. Через 5 с интервал сохранится — обработка запланирована на 5080 мс, запись на 5090 мс.'
+      ],
+      [
+        'Before calling `start_station()`, register all six machines and make sure six timer slots are free. Each machine receives `Tick` at its own rate.',
+        'Перед вызовом `start_station()` зарегистрируйте шесть автоматов и предусмотрите шесть свободных слотов. Каждый автомат получает `Tick` со своей частотой.'
+      ],
+      {code: `FSM_STATIC_ASSERT(FSM_TICK_FREQ_HZ == 1000U, "Expected 1 ms ticks");
 
-const fsm_timer_id_t temp = add_periodical_timer_after(
-    FSM_Temperature, fsm_duration_from_ms(25U), period, sample);
-const fsm_timer_id_t pressure = add_periodical_timer_after(
-    FSM_Pressure, fsm_duration_from_ms(75U), period, sample);
+static const fsm_periodical_timer_t tasks[] = {
+    /* Delay  Period  Recipient        Events */
+    { {10U}, {1000U}, FSM_Temperature, {1U << Tick} },
+    { {20U}, { 100U}, FSM_Pressure,    {1U << Tick} },
+    { {30U}, {  50U}, FSM_Process,     {1U << Tick} },
+    { {40U}, { 100U}, FSM_CAN,         {1U << Tick} },
+    { {60U}, { 500U}, FSM_Display,     {1U << Tick} },
+    { {90U}, {5000U}, FSM_FRAM,        {1U << Tick} }
+};
 
-if ((fsm_timer_is_valid(temp) == 0U)
-    || (fsm_timer_is_valid(pressure) == 0U))
+static fsm_timer_id_t ids[6];
+
+static void start_station(void)
 {
-    (void)remove_timer(temp);
-    (void)remove_timer(pressure);
-    on_timer_error();
+    if (add_periodical_timers(tasks, 6U, ids) == 0U)
+    {
+        on_timer_error();
+    }
 }`},
+      [
+        'On success, `ids[5]` identifies the FRAM timer. To stop only the write timer later, call `remove_timer(ids[5])`. The other five timers keep their original deadlines. Calling `add_periodical_timers()` again creates additional timers.',
+        'После успешного запуска `ids[5]` хранит дескриптор таймера FRAM. Чтобы позже остановить только таймер записи, вызовите `remove_timer(ids[5])`. Сроки остальных пяти таймеров сохранятся. Повторный вызов `add_periodical_timers()` добавит новые таймеры.'
+      ],
+      {note: [
+        'A 10 ms gap between deadlines does not guarantee that processing will finish before the write. If the dispatcher checks at 75 ms and then at 95 ms, it posts both events in one pass and calls ready machines in ID order. If the write requires fresh data, have the processing machine signal when the data is ready.',
+        'Интервал в 10 мс между сроками не гарантирует, что обработка завершится до записи. Если две соседние проверки таймеров пришлись на 75 и 95 мс, диспетчер поставит оба события в одном проходе и вызовет автоматы по возрастанию ID. Если для записи нужны свежие данные, пусть автомат обработки сообщит об их готовности отдельным событием.'
+      ]},
       {heading: ['Cancelling a timer', 'Как отменить таймер']},
       [
-        'Keep the handle returned at creation and pass it to `remove_timer()` to stop future events. A one-shot frees its slot when the dispatcher posts the event. A periodic timer keeps the same handle across periods.',
-        'Сохраните дескриптор, полученный при запуске, и передайте его в `remove_timer()` для отмены. Слот разового таймера освобождается при постановке события. Периодический таймер сохраняет свой дескриптор после каждого срабатывания.'
+        'Pass the handle returned at creation or written to `ids` to `remove_timer()` to stop future events. A one-shot frees its slot when the dispatcher posts the event. A periodic timer keeps the same handle across periods.',
+        'Передайте в `remove_timer()` дескриптор, который вернула функция одиночного запуска или который ядро записало в `ids` при групповом запуске. Слот разового таймера освобождается при постановке события. Периодический таймер сохраняет свой дескриптор после каждого срабатывания.'
       ],
       [
         'Cancelling a timer leaves any event already posted to the machine pending. For example, if a reply and its timeout arrive in the same pass, the machine needs to decide which to handle first.',
@@ -356,6 +390,8 @@ if ((fsm_timer_is_valid(temp) == 0U)
     links: [
       ['#events', 'Working with events →', 'Работа с событиями →'],
       ['#fsm_duration_from_ms', 'Milliseconds to ticks →', 'Перевод миллисекунд в тики →'],
+      ['#add_periodical_timers', 'Start a group of timers →', 'Групповой запуск таймеров →'],
+      ['#fsm_periodical_timer_t', 'Timer fields →', 'Как задать параметры таймера →'],
       ['#remove_timers', 'Cancel all timers for a machine →', 'Отмена всех таймеров автомата →'],
       [['../contract/#kaos-srs-005', '../contract/?lang=ru#kaos-srs-005'], 'Timer contract →', 'Контракт таймеров →']
     ]
@@ -492,6 +528,43 @@ function blinkDiagram() {
 }
 
 // Keep time proportional to width and text at a readable size on narrow screens.
+function stationTimeline() {
+  const ms = text('ms', 'мс');
+  const title = text('Weather station, the first 100 ms', 'Метеостанция, первые 100 мс');
+  const caption = text(
+    'The green marker shows the first FRAM write deadline. The shortest gap between the other deadlines is 10 ms. Keeping that gap after processing gives us 80 + 10 = 90 ms.',
+    'Зелёным выделен первый срок записи во FRAM. Между остальными сроками на шкале минимум 10 мс. Сохраняем этот интервал и для записи — 80 + 10 = 90 мс.');
+  const rows = [
+    [text('Temperature', 'Температура'), [10]],
+    [text('Pressure', 'Давление'), [20]],
+    [text('Processing', 'Обработка'), [30, 80]],
+    ['CAN', [40]],
+    [text('Display', 'Дисплей'), [60]],
+    ['FRAM', [90]]
+  ];
+  const x = t => (39 + 54 * t / 100) + '%';
+  const description = rows.map(([name, times]) => name + ' — ' + times.join(', ') + ' ' + ms).join('. ');
+  return `<figure class="timer-timeline">
+    <svg role="img" aria-labelledby="station-title" aria-describedby="station-desc" style="height:255px">
+      <title id="station-title">${title}</title>
+      <desc id="station-desc">${description}</desc>
+      ${[0, 50, 100].map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="5" y2="230" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <text x="${x(t)}" y="247">${t}</text>`).join('')}
+      <text x="1%" y="247" text-anchor="start">${text('Time', 'Время')}, ${ms}</text>
+      ${rows.map(([name, times], i) => {
+        const color = name === 'FRAM' ? 'var(--type)' : 'var(--accent)';
+        return `<g transform="translate(0 ${25 + 38 * i})">
+          <text class="lane-name" x="1%" y="4" text-anchor="start">${name}</text>
+          <line x1="${x(0)}" x2="${x(100)}" y1="0" y2="0" stroke="var(--line)"/>
+          ${times.map(t => `<circle cx="${x(t)}" cy="0" r="4" fill="${color}"/>
+            <text x="${x(t)}" y="-9" fill="${color}">${t}</text>`).join('')}
+        </g>`;
+      }).join('')}
+    </svg>
+    <figcaption>${caption}</figcaption>
+  </figure>`;
+}
+
 function timerTimeline({id, title, ticks, rows, caption, firstDue, showDrift}) {
   const ms = text('ms', 'мс');
   const end = ticks[ticks.length - 1];

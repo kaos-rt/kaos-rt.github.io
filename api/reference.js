@@ -458,7 +458,7 @@ const reference = [
       "Если диспетчер пропустил несколько сроков, он ставит маску один раз и сохраняет исходное расписание. При периоде 10 тиков и первой проверке через 25 тиков следующий срок наступит на 30-м тике от запуска таймера."
     ],
     "example": "fsm_timer_id_t timer = add_periodical_timer(\n    FSM_Sensor, fsm_duration_from_s(1U), to_events_set(Sample));\n\nif (fsm_timer_is_valid(timer) == 0U)\n{\n    on_timer_error();\n}",
-    "see": ["add_periodical_timer_after", "fsm_timer_is_valid", "remove_timer", "add_timer", "FSM_TIMER_COUNT"],
+    "see": ["add_periodical_timer_after", "add_periodical_timers", "fsm_timer_is_valid", "remove_timer", "add_timer", "FSM_TIMER_COUNT"],
     "srs": "005"
   },
   {
@@ -490,7 +490,38 @@ const reference = [
       "Каждый вызов читает часы отдельно. Если диспетчер пропустил несколько периодов, он ставит маску событий один раз и сохраняет исходное расписание таймера."
     ],
     "example": "const fsm_duration_t delay = fsm_duration_from_ms(25U);\nconst fsm_duration_t period = fsm_duration_from_ms(100U);\n\nfsm_timer_id_t timer = add_periodical_timer_after(\n    FSM_Sensor, delay, period, to_events_set(Sample));\n\nif (fsm_timer_is_valid(timer) == 0U)\n{\n    on_timer_error();\n}",
-    "see": ["add_periodical_timer", "fsm_duration_from_ms", "fsm_timer_is_valid", "remove_timer", "FSM_TIMER_COUNT", "fsm_timer_id_t"],
+    "see": ["add_periodical_timer", "add_periodical_timers", "fsm_duration_from_ms", "fsm_timer_is_valid", "remove_timer", "FSM_TIMER_COUNT", "fsm_timer_id_t"],
+    "srs": "005"
+  },
+  {
+    "id": "add_periodical_timers",
+    "group": "timers",
+    "signature": "uint32_t add_periodical_timers(const fsm_periodical_timer_t *rows, uint32_t count, fsm_timer_id_t *ids);",
+    "summary": [
+      "Starts independent periodic timers from a single clock reading. Each timer has its own first delay and period.",
+      "Запускает несколько периодических таймеров от одного отсчёта времени. У каждого таймера своя начальная задержка и свой период."
+    ],
+    "context": ["Main context", "Основной контекст"],
+    "cost": "O(K + ⌈T/32⌉)",
+    "irq": [
+      "Call from the main context, including callbacks and `fsm_loop_service()`. Do not call from an IRQ handler.",
+      "Вызывайте из основного контекста, в том числе из обработчика автомата или `fsm_loop_service()`. Вызов из IRQ запрещён."
+    ],
+    "params": {
+      "rows": ["Array of `fsm_periodical_timer_t` descriptions. Keep it unchanged until the call returns. The kernel retains no pointer to it.", "Массив описаний `fsm_periodical_timer_t`. До возврата из функции его нельзя менять. Ядро не сохраняет указатель на массив."],
+      "count": ["Number of timers, from 1 to `FSM_TIMER_COUNT`. Each needs one free slot.", "Число таймеров от 1 до `FSM_TIMER_COUNT`. Для каждого нужен один свободный слот."],
+      "ids": ["Pass `NULL` or a writable array of `count` handles separate from `rows`. On success, `ids[i]` identifies the timer created from `rows[i]`.", "Передайте `NULL` или отдельный массив для записи `count` дескрипторов. При успехе `ids[i]` соответствует `rows[i]`."]
+    },
+    "returns": [
+      ["`1`", "All timers started.", "Созданы все таймеры."],
+      ["`0`", "Invalid arguments, an unregistered recipient, a first delay beyond the allowed range or too few slots. Existing timers and `ids` are unchanged. No timers were added.", "Неверные аргументы, получатель не зарегистрирован, превышен предел задержки или не хватает слотов. Новых таймеров нет. Прежние таймеры и массив `ids` не изменились."]
+    ],
+    "note": [
+      "Each successful call adds new timers. Keep the handles to cancel individual timers with `remove_timer()`. Use `add_periodical_timer_after()` to start just one timer.",
+      "Каждый успешный вызов добавляет новые таймеры. Для отмены отдельных таймеров через `remove_timer()` сохраните дескрипторы. Для одного таймера есть `add_periodical_timer_after()`."
+    ],
+    "example": "const fsm_duration_t period = fsm_duration_from_ms(100U);\nconst fsm_events_t sample = to_events_set(Sample);\n\nconst fsm_periodical_timer_t polls[] = {\n    { fsm_duration_from_ms(25U), period, FSM_Temperature, sample },\n    { fsm_duration_from_ms(75U), period, FSM_Pressure,    sample }\n};\n\nif (add_periodical_timers(polls, 2U, NULL) == 0U)\n{\n    on_timer_error();\n}",
+    "see": ["fsm_periodical_timer_t", "add_periodical_timer_after", "fsm_duration_from_ms", "remove_timer", "fsm_timer_id_t", "FSM_TIMER_COUNT"],
     "srs": "005"
   },
   {
@@ -548,7 +579,7 @@ const reference = [
       "Таймер можно отменить даже после наступления срока, пока диспетчер не обработал срабатывание. Уже поставленное событие остаётся в маске. Отмена ближайшего таймера может вызвать один лишний обход таблицы в прежний срок."
     ],
     "example": "if (remove_timer(timer) == FSM_TIMER_REMOVED)\n{\n    timer = FSM_TIMER_INVALID_ID;\n}",
-    "see": ["remove_timers", "fsm_timer_is_valid", "remove_event"],
+    "see": ["remove_timers", "add_periodical_timers", "fsm_timer_is_valid", "remove_event"],
     "srs": "005"
   },
   {
@@ -898,6 +929,33 @@ const reference = [
     "srs": "005"
   },
   {
+    "id": "fsm_periodical_timer_t",
+    "group": "types",
+    "guide": "timers",
+    "summary": [
+      "Describes one periodic timer for `add_periodical_timers()`.",
+      "Описывает один периодический таймер для `add_periodical_timers()`."
+    ],
+    "note": [
+      "List timers in any order. Several timers may target the same machine. Two pending posts of the same event still coalesce.",
+      "Порядок элементов произвольный. Несколько таймеров могут ставить события одному автомату. Повторная постановка уже ожидающего события сохраняет один бит."
+    ],
+    "example": "typedef struct\n{\n    fsm_duration_t delay;\n    fsm_duration_t period;\n    fsm_id_t fsm;\n    fsm_events_t events;\n} fsm_periodical_timer_t;",
+    "fields": [
+      ["`delay`", "Ticks from the common start to the first deadline. Must be positive. This delay plus the ticks elapsed since the last dispatcher sample must fit in `uint32_t`.", "Число тиков от общего отсчёта до первого срока. Задержка должна быть положительной и вместе со временем от последнего отсчёта диспетчера помещаться в `uint32_t`."],
+      ["`period`", "Interval between subsequent deadlines, from 1 to `UINT32_MAX` ticks. It can be shorter than `delay`.", "Интервал между плановыми срабатываниями от 1 до `UINT32_MAX` тиков. Может быть короче `delay`."],
+      ["`fsm`", "ID of the recipient registered with `set_fsm()`.", "ID автомата, зарегистрированного через `set_fsm()`."],
+      ["`events`", "Nonempty mask of valid events to post on each expiration.", "Непустая маска допустимых событий, которую таймер ставит при каждом срабатывании."]
+    ],
+    "initializer": "static const fsm_periodical_timer_t sensor = {\n    .delay  = { .ticks = 25U },\n    .period = { .ticks = 100U },\n    .fsm    = FSM_Temperature,\n    .events = { .mask = UINT32_C(1) << Sample }\n};",
+    "explanation": [
+      "With `FSM_TICK_FREQ_HZ` set to 1000, one tick is 1 ms. The first three deadlines for `Sample` are 25, 125 and 225 ms. A static C17 initializer needs constants. In a function, use `fsm_duration_from_ms()` and `to_events_set()` to build a local array.",
+      "При `FSM_TICK_FREQ_HZ` = 1000 Гц один тик равен 1 мс. Первые три срока для `Sample` — 25, 125 и 225 мс. Для статической инициализации в C17 нужны константы. Внутри функции локальный массив можно заполнить с помощью `fsm_duration_from_ms()` и `to_events_set()`."
+    ],
+    "see": ["add_periodical_timers", "fsm_duration_t", "fsm_events_t", "fsm_id_t", "FSM_TICK_FREQ_HZ"],
+    "srs": "005"
+  },
+  {
     "id": "fsm_timer_id_t",
     "group": "types",
     "summary": [
@@ -905,11 +963,11 @@ const reference = [
       "Дескриптор таймера размером 8 байт. Содержит индекс слота и 48-битное поколение."
     ],
     "note": [
-      "Treat the handle as opaque. `FSM_TIMER_INVALID_ID` denotes failure. A well-formed handle may refer to an expired timer. Discard all handles after restarting the kernel.",
-      "Храните дескриптор целиком. `FSM_TIMER_INVALID_ID` означает отказ при создании. Корректный по форме дескриптор может относиться к уже истёкшему таймеру. После перезапуска ядра отбросьте старые дескрипторы."
+      "Treat the handle as opaque. Single-timer calls return `FSM_TIMER_INVALID_ID` on failure. For `add_periodical_timers()`, check the return value before reading `ids`. A well-formed handle may refer to an expired timer. Discard all handles after restarting the kernel.",
+      "Храните дескриптор целиком. При отказе одиночный запуск возвращает `FSM_TIMER_INVALID_ID`. После `add_periodical_timers()` проверяйте результат вызова до чтения `ids`. Корректный по форме дескриптор может относиться к уже истёкшему таймеру. После перезапуска ядра отбросьте старые дескрипторы."
     ],
     "example": "typedef struct\n{\n    uint32_t generation_low;\n    uint16_t generation_high;\n    uint16_t slot;\n} fsm_timer_id_t;",
-    "see": ["add_timer", "fsm_timer_is_valid", "remove_timer"],
+    "see": ["add_timer", "add_periodical_timers", "fsm_timer_is_valid", "remove_timer"],
     "srs": "005"
   },
   {
@@ -964,8 +1022,8 @@ const reference = [
       "Время работы диспетчера, загрузка пула таймеров, счётчики срабатываний и событий."
     ],
     "note": [
-      "Available with `FSM_PROFILE_ENABLE=1`. `timer_missed_periods` counts skipped periods. `coalesced_event_posts` counts posts that overlap pending bits.",
-      "Доступно при `FSM_PROFILE_ENABLE=1`. Счётчик `timer_missed_periods` показывает число пропущенных периодов. Счётчик `coalesced_event_posts` учитывает постановки, в которых хотя бы один бит уже был установлен."
+      "Available with `FSM_PROFILE_ENABLE=1`. `timer_missed_periods` counts skipped periods. `coalesced_event_posts` counts posts that overlap pending bits. A group rejected for insufficient slots increments `timer_allocation_failures` once.",
+      "Доступно при `FSM_PROFILE_ENABLE=1`. Счётчик `timer_missed_periods` показывает число пропущенных периодов. Счётчик `coalesced_event_posts` учитывает постановки, в которых хотя бы один бит уже был установлен. При нехватке слотов для группы `timer_allocation_failures` увеличивается один раз за вызов."
     ],
     "example": "typedef struct\n{\n    uint64_t main_loops;\n    fsm_profile_tick_t max_loop_ticks;\n    fsm_profile_tick_t max_timer_service_ticks;\n    uint32_t active_timers;\n    uint32_t peak_active_timers;\n    uint32_t timer_expirations;\n    uint32_t timer_missed_periods;\n    uint32_t timer_allocation_failures;\n    uint32_t event_posts;\n    uint32_t coalesced_event_posts;\n} fsm_profile_system_t;",
     "see": ["fsm_profile_get_system", "FSM_PROFILE_ENABLE"],
@@ -998,7 +1056,7 @@ const reference = [
       "Допустимо от 1 до 256 слотов. Учитывайте максимальное число одновременно активных таймеров. Пиковую загрузку можно проверить с помощью профилирования."
     ],
     "example": "#define FSM_TIMER_COUNT UINT32_C(10)",
-    "see": ["add_timer", "fsm_profile_get_system"],
+    "see": ["add_timer", "add_periodical_timers", "fsm_profile_get_system"],
     "srs": "006"
   },
   {
