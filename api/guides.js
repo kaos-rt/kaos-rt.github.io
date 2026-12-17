@@ -249,13 +249,13 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
       'A machine can start a timer and return control while other machines run. Before each pass through the machines, the dispatcher checks which timers are due and posts their events.',
       'Автомат запускает таймер и возвращает управление. Пока он ждёт, другие автоматы продолжают работать. Перед каждым обходом диспетчер проверяет таймеры. Если срок наступил, он ставит событие нужному автомату.'
     ],
-    keywords: 'add_periodical_timers fsm_periodical_timer_t group common start phase общий отсчёт групповой запуск разные периоды интервалы CAN FRAM periodic one-shot rearm delay interval drift offset polling sensors temperature pressure Sample timeout cancel одноразовый разовый периодический перезапуск сдвиг смещение накопление опоздание период задержка тайм-аут опрос датчиков температура давление отмена',
+    keywords: 'add_timers fsm_timer_spec_t fsm_timer_kind_t fsm_timer_once fsm_timer_periodical EtherNet/IP RPI Poll Timeout mixed group смешанный запуск контроль связи common start phase общий отсчёт групповой запуск разные периоды интервалы CAN FRAM periodic one-shot rearm delay interval drift offset polling sensors temperature pressure Sample timeout cancel одноразовый разовый периодический перезапуск сдвиг смещение накопление опоздание период задержка тайм-аут опрос датчиков температура давление отмена',
     blocks: [
       {checks: [
         ['Use `add_timer()` for a single timeout, such as retrying a request after 100 ms without a reply.', '`add_timer()` — разовый таймер. Подходит для повтора запроса, если за 100 мс не пришёл ответ.'],
         ['Use `add_periodical_timer()` for a regular schedule, such as polling a sensor every 100 ms.', '`add_periodical_timer()` — периодический таймер. Подходит для опроса датчика каждые 100 мс.'],
         ['Use `add_periodical_timer_after()` to set the first delay separately, such as polling after 25 ms and every 100 ms thereafter.', '`add_periodical_timer_after()` — периодический таймер с отдельной начальной задержкой. Например, первый опрос через 25 мс, следующие — каждые 100 мс.'],
-        ['Use `add_periodical_timers()` to start several timers from the same clock reading, even if their periods differ.', '`add_periodical_timers()` — групповой запуск. Все таймеры получают общую точку отсчёта, периоды могут различаться.']
+        ['Use `add_timers()` to start any mix of one-shot and periodic timers from one clock reading.', '`add_timers()` — групповой запуск. Разовые и периодические таймеры можно сочетать и запускать от одной точки отсчёта.']
       ]},
       {heading: ['What if the dispatcher is 20 ms late?', 'Что произойдёт, если диспетчер опоздает на 20 мс?']},
       [
@@ -307,6 +307,47 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
           'Оранжевые отрезки показывают сдвиг относительно расписания. К пятому измерению он достигает 4 × 20 мс = 80 мс.'
         ]
       })},
+      {heading: ['Mixed group for link monitoring', 'Смешанная группа для контроля связи']},
+      [
+        'An EtherNet/IP device sends data every 10 ms. With a multiplier of 16, the connection times out after 160 ms without a packet. Suppose the receiver has just accepted the last valid packet.',
+        'Устройство EtherNet/IP передаёт данные каждые 10 мс. При множителе 16 тайм-аут связи равен 160 мс. Допустим, приёмник получил последний корректный пакет и передача прекратилась.'
+      ],
+      [
+        'Start both timers when the packet arrives. `Poll` tells `FSM_Link` to check for fresh data every 10 ms. `Timeout` fires once after 160 ms. With a 1 ms tick and a common start, the timeout falls on the sixteenth check.',
+        'При получении пакета запускаем оба таймера. По событию `Poll` автомат `FSM_Link` каждые 10 мс проверяет, есть ли новые данные. Разовый таймер ставит `Timeout` через 160 мс. При тике 1 мс и общем старте тайм-аут совпадает с шестнадцатой проверкой.'
+      ],
+      {diagram: linkTimeline},
+      [
+        'Define `Poll = 0` and `Timeout = 1` in `fsm_instance.h` and register `FSM_Link`. Pass `cycle` twice to set both the first delay and the period to 10 ms. `fsm_timer_periodical()` and `fsm_timer_once()` prepare the rows. Zero on the timeline marks the clock reading inside `add_timers()`.',
+        'Задайте `Poll = 0` и `Timeout = 1` в `fsm_instance.h` и зарегистрируйте `FSM_Link`. Передаём `cycle` дважды, поскольку начальная задержка и период равны 10 мс. Функции `fsm_timer_periodical()` и `fsm_timer_once()` готовят описания таймеров. Ноль на шкале — момент чтения часов внутри `add_timers()`.'
+      ],
+      {code: reference.find(item => item.id === 'add_timers').example},
+      [
+        '`start_monitor()` returns `1` if both timers start. If only one slot is free or the period converts to zero ticks, it returns `0` and neither timer starts.',
+        'Если запустились оба таймера, `start_monitor()` вернёт `1`. Если свободен только один слот или период при пересчёте в тики дал ноль, функция вернёт `0`. Ни один таймер не запустится.'
+      ],
+      {note: [
+        'When the dispatcher processes the 160 ms deadlines, `FSM_Link` gets both bits in one call. In this example `Timeout` takes priority. The one-shot slot is already free. Cancel the periodic timer to stop further checks.',
+        'Когда диспетчер обработает оба срока на отметке 160 мс или позже, `FSM_Link` получит оба бита за один вызов. В этом примере приоритет у `Timeout`. Слот разового таймера уже свободен. Чтобы остановить проверки, отменим периодический таймер.'
+      ]},
+      {details: ['How the handler gives Timeout priority', 'Как обработчик отдаёт приоритет Timeout'],
+        body: [
+          'Test `Timeout` first. The `else if` skips the regular check when both bits are set. `link_ids[0]` identifies the periodic timer because it comes first in `rows`.',
+          'Сначала проверяем `Timeout`. Благодаря `else if` при двух установленных битах обычная проверка не выполняется. Дескриптор `link_ids[0]` относится к периодическому таймеру, поскольку он первый в `rows`.'
+        ],
+        code: `if (have_event(events, Timeout) != 0U)
+{
+    (void)remove_timer(link_ids[0]);
+    report_link_loss();
+}
+else if (have_event(events, Poll) != 0U)
+{
+    check_input();
+}`},
+      [
+        'If a fresh packet arrives before the timeout, restart just the one-shot from that packet. Starting the whole group again would add another periodic timer.',
+        'Если до тайм-аута пришёл новый пакет, перезапустите от него только разовый таймер. Повторный запуск всей группы добавит ещё один периодический таймер.'
+      ],
       {heading: ['Two sensors, one start time', 'Групповой запуск таймеров для двух датчиков']},
       [
         'Both sensors need a reading every 100 ms. To leave 50 ms between requests, start the temperature timer with a delay of 25 ms and the pressure timer with a delay of 75 ms. Each machine starts a reading on `Sample`.',
@@ -326,14 +367,20 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
         ]
       })},
       [
-        'Register both machines with `set_fsm()`. Each `fsm_periodical_timer_t` gives the first delay, period, recipient and event mask, in that order. This example needs two free slots and passes `NULL` because it never cancels the timers individually.',
-        'Сначала зарегистрируйте оба автомата через `set_fsm()`. В каждом элементе `fsm_periodical_timer_t` укажите по порядку начальную задержку, период, получателя и маску событий. Нужны два свободных слота. Отменять таймеры по отдельности здесь не планируем, поэтому передаём `NULL`.'
+        'Register both machines with `set_fsm()`. Here both timers are periodic. Pass `NULL` for `ids` because the application never cancels them individually.',
+        'Зарегистрируйте оба автомата через `set_fsm()`. Здесь оба таймера периодические. Отменять их по отдельности не планируем, поэтому вместо массива дескрипторов передаём `NULL`.'
       ],
-      {code: reference.find(item => item.id === 'add_periodical_timers').example},
-      {note: [
-        'A return value of `1` means both timers started. If only one slot is free, the call returns `0` and starts neither timer. The application has nothing to roll back.',
-        'Результат `1` означает, что запустились оба таймера. Если свободен только один слот, функция вернёт `0`. Ни один таймер не запустится, отменять ничего не придётся.'
-      ]},
+      {code: `const fsm_duration_t period = fsm_duration_from_ms(100U);
+const fsm_events_t sample = to_events_set(Sample);
+const fsm_timer_spec_t polls[] = {
+    fsm_timer_periodical(FSM_Temperature, fsm_duration_from_ms(25U), period, sample),
+    fsm_timer_periodical(FSM_Pressure, fsm_duration_from_ms(75U), period, sample)
+};
+
+if (add_timers(polls, 2U, NULL) == 0U)
+{
+    on_timer_error();
+}`},
       {heading: ['Six timers with different periods', 'Шесть таймеров с разными периодами']},
       [
         'A weather station processes data every 50 ms and writes to FRAM every 5 s. The first processing deadline is at 30 ms, so the second is at 30 + 50 = 80 ms. Scheduling the first write at 80 ms would put both events in the same dispatcher pass.',
@@ -350,28 +397,28 @@ static inline void fsm_port_irq_restore(fsm_irq_state_t state)
       ],
       {code: `FSM_STATIC_ASSERT(FSM_TICK_FREQ_HZ == 1000U, "Expected 1 ms ticks");
 
-static const fsm_periodical_timer_t tasks[] = {
-    /* Delay  Period  Recipient        Events */
-    { {10U}, {1000U}, FSM_Temperature, {1U << Tick} },
-    { {20U}, { 100U}, FSM_Pressure,    {1U << Tick} },
-    { {30U}, {  50U}, FSM_Process,     {1U << Tick} },
-    { {40U}, { 100U}, FSM_CAN,         {1U << Tick} },
-    { {60U}, { 500U}, FSM_Display,     {1U << Tick} },
-    { {90U}, {5000U}, FSM_FRAM,        {1U << Tick} }
+static const fsm_timer_spec_t tasks[] = {
+    /* Recipient       Kind                   Delay  Period   Events */
+    { FSM_Temperature, FSM_TIMER_PERIODICAL, {10U}, {1000U}, {1U << Tick} },
+    { FSM_Pressure,    FSM_TIMER_PERIODICAL, {20U}, { 100U}, {1U << Tick} },
+    { FSM_Process,     FSM_TIMER_PERIODICAL, {30U}, {  50U}, {1U << Tick} },
+    { FSM_CAN,         FSM_TIMER_PERIODICAL, {40U}, { 100U}, {1U << Tick} },
+    { FSM_Display,     FSM_TIMER_PERIODICAL, {60U}, { 500U}, {1U << Tick} },
+    { FSM_FRAM,        FSM_TIMER_PERIODICAL, {90U}, {5000U}, {1U << Tick} }
 };
 
 static fsm_timer_id_t ids[6];
 
 static void start_station(void)
 {
-    if (add_periodical_timers(tasks, 6U, ids) == 0U)
+    if (add_timers(tasks, 6U, ids) == 0U)
     {
         on_timer_error();
     }
 }`},
       [
-        'On success, `ids[5]` identifies the FRAM timer. To stop only the write timer later, call `remove_timer(ids[5])`. The other five timers keep their original deadlines. Calling `add_periodical_timers()` again creates additional timers.',
-        'После успешного запуска `ids[5]` хранит дескриптор таймера FRAM. Чтобы позже остановить только таймер записи, вызовите `remove_timer(ids[5])`. Сроки остальных пяти таймеров сохранятся. Повторный вызов `add_periodical_timers()` добавит новые таймеры.'
+        'On success, `ids[5]` identifies the FRAM timer. To stop only the write timer later, call `remove_timer(ids[5])`. The other five timers keep their original deadlines. Calling `add_timers()` again creates additional timers.',
+        'После успешного запуска `ids[5]` хранит дескриптор таймера FRAM. Чтобы позже остановить только таймер записи, вызовите `remove_timer(ids[5])`. Сроки остальных пяти таймеров сохранятся. Повторный вызов `add_timers()` добавит новые таймеры.'
       ],
       {note: [
         'A 10 ms gap between deadlines does not guarantee that processing will finish before the write. If the dispatcher checks at 75 ms and then at 95 ms, it posts both events in one pass and calls ready machines in ID order. If the write requires fresh data, have the processing machine signal when the data is ready.',
@@ -390,8 +437,8 @@ static void start_station(void)
     links: [
       ['#events', 'Working with events →', 'Работа с событиями →'],
       ['#fsm_duration_from_ms', 'Milliseconds to ticks →', 'Перевод миллисекунд в тики →'],
-      ['#add_periodical_timers', 'Start a group of timers →', 'Групповой запуск таймеров →'],
-      ['#fsm_periodical_timer_t', 'Timer fields →', 'Как задать параметры таймера →'],
+      ['#add_timers', 'Start a group of timers →', 'Групповой запуск таймеров →'],
+      ['#fsm_timer_spec_t', 'Timer fields →', 'Как задать параметры таймера →'],
       ['#remove_timers', 'Cancel all timers for a machine →', 'Отмена всех таймеров автомата →'],
       [['../contract/#kaos-srs-005', '../contract/?lang=ru#kaos-srs-005'], 'Timer contract →', 'Контракт таймеров →']
     ]
@@ -528,6 +575,45 @@ function blinkDiagram() {
 }
 
 // Keep time proportional to width and text at a readable size on narrow screens.
+function linkTimeline() {
+  const ms = text('ms', 'мс');
+  const cycle = 10;
+  const checks = 16;
+  const timeout = cycle * checks;
+  const x = t => (7 + 85 * t / timeout) + '%';
+  const title = text('Link checks and data timeout', 'Проверка связи и тайм-аут приёма данных');
+  const description = text(
+    'Poll is due every 10 ms from 10 to 160 ms. Timeout is due once at 160 ms. Both events reach FSM_Link in a single call.',
+    'Сроки Poll идут с шагом 10 мс от 10 до 160 мс. Единственный срок Timeout — 160 мс. Автомат FSM_Link получает оба события за один вызов.');
+  return `<figure class="timer-timeline">
+    <svg role="img" aria-labelledby="link-title" aria-describedby="link-desc" style="height:164px">
+      <title id="link-title">${title}</title>
+      <desc id="link-desc">${description}</desc>
+      ${[0, 40, 80, 120, timeout].map(t => `
+        <line x1="${x(t)}" x2="${x(t)}" y1="32" y2="58" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <line x1="${x(t)}" x2="${x(t)}" y1="98" y2="125" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <text x="${x(t)}" y="146">${t} ${ms}</text>`).join('')}
+      <line x1="7%" x2="92%" y1="45" y2="45" stroke="var(--line)"/>
+      <line x1="7%" x2="92%" y1="111" y2="111" stroke="var(--line)"/>
+      <line x1="92%" x2="92%" y1="45" y2="111" stroke="var(--ink)" stroke-width="1.5"/>
+      <rect x="92%" y="67" width="42" height="22" transform="translate(-21 0)" rx="4" fill="var(--soft)" stroke="var(--line)"/>
+      <text x="92%" y="82" font-weight="650" fill="var(--ink)">0x03</text>
+      <g fill="var(--accent)">
+        <text class="lane-name" x="7%" y="19" text-anchor="start">Poll</text>
+        <text x="92%" y="19" text-anchor="end">${text('Every 10 ms', 'Каждые 10 мс')}</text>
+        ${Array.from({length: checks}, (_, i) => `<circle cx="${x((i + 1) * cycle)}" cy="45" r="4.5"/>`).join('')}
+      </g>
+      <g fill="var(--orange)">
+        <text class="lane-name" x="7%" y="82" text-anchor="start">Timeout</text>
+        <text x="79%" y="82" text-anchor="end">${text('Once at 160 ms', 'Через 160 мс')}</text>
+        <rect x="92%" y="111" width="10" height="10" transform="translate(-5 -5)" rx="1"/>
+      </g>
+    </svg>
+    <figcaption>${text('At 160 ms the mask combines Poll (0x01) and Timeout (0x02). Timing from', 'На отметке 160 мс в маске объединяются Poll (0x01) и Timeout (0x02). Интервалы взяты из руководства')}
+      <a href="https://literature.rockwellautomation.com/idc/groups/literature/documents/rm/enet-rm002_-en-p.pdf#page=76" target="_blank" rel="noopener">Rockwell Automation, ENET-RM002D, ${text('p. 76', 'с. 76')}</a>.</figcaption>
+  </figure>`;
+}
+
 function stationTimeline() {
   const ms = text('ms', 'мс');
   const title = text('Weather station, the first 100 ms', 'Метеостанция, первые 100 мс');

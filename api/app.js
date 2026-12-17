@@ -110,7 +110,7 @@ function definitions(title, rows, current) {
 }
 
 function costNote(item) {
-  if (item.id === 'add_periodical_timers') return text(
+  if (item.id === 'add_timers') return text(
     'K is the number of timers to start and T is the size of the pool. Allocation continues from the last slot found.',
     'K — число таймеров в группе, T — число слотов в пуле. Поиск каждого следующего слота продолжается с места предыдущего выделения.');
   if (item.cost.includes('N')) {
@@ -141,7 +141,9 @@ function exampleHint(item) {
   if (!item.signature || item.id.endsWith('_init')) return '';
   if (item.group === 'ring') return text('Assumes an initialized byte buffer `ring`.', 'В примере `ring` — уже инициализированный буфер.');
   if (item.group === 'queue') return text('Assumes a queue `queue` of `uint32_t` values.', 'В примере `queue` — очередь значений типа `uint32_t`.');
-  if (item.id === 'add_periodical_timers') return text('Register both machines first. Define `Sample` in `fsm_instance.h` and include `<stddef.h>` for `NULL`.', 'Заранее зарегистрируйте оба автомата. Задайте `Sample` в `fsm_instance.h` и подключите `<stddef.h>` для `NULL`.');
+  if (item.id === 'add_timers') return text(
+    'Define `FSM_Link` and two distinct events, `Poll` and `Timeout`, in `fsm_instance.h`. Register `FSM_Link` before calling `start_monitor()`. The example needs two free slots.',
+    'Задайте `FSM_Link` и два разных события `Poll` и `Timeout` в `fsm_instance.h`. Перед вызовом `start_monitor()` зарегистрируйте `FSM_Link`. Понадобятся два свободных слота.');
   if (item.example.includes('FSM_Sensor')) return text('The application defines `FSM_Sensor` in `fsm_instance.h`.', 'Идентификатор `FSM_Sensor` задаётся в `fsm_instance.h` приложения.');
   if (item.example.includes('FSM_Uart')) return text('Define `FSM_Uart` and `TxComplete` in `fsm_instance.h`.', 'Имена `FSM_Uart` и `TxComplete` задаются в `fsm_instance.h`.');
   return '';
